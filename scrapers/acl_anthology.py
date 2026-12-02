@@ -266,23 +266,39 @@ class ACLAnthologyScraper(BaseScraper):
     # HTML extraction helpers
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _text(tag) -> str:
+        """Tag text with the page's own spacing, whitespace-normalized.
+
+        get_text(strip=True) strips every text node, so the space before an
+        inline tag such as <span class=acl-fixed-case>I</span>taly is lost
+        ("ofItaly"); keep the source whitespace and collapse it instead.
+        """
+        return re.sub(r'\s+', ' ', tag.get_text()).strip()
+
     def _extract_title(self, soup: BeautifulSoup) -> str:
         h2 = soup.find('h2', id='title')
-        return h2.get_text(strip=True) if h2 else ""
+        return self._text(h2) if h2 else ""
 
     def _extract_authors(self, soup: BeautifulSoup) -> List[str]:
         p_tag = soup.find('p', class_='lead')
         if not p_tag:
             return []
-        return [a.get_text(strip=True) for a in p_tag.find_all('a', href=True)]
+        return [self._text(a) for a in p_tag.find_all('a', href=True)]
 
     def _extract_abstract(self, soup: BeautifulSoup) -> str:
         h5_tag = soup.find('h5', class_='card-title')
-        if h5_tag:
-            sibling = h5_tag.find_next_sibling('span')
-            if sibling:
-                return sibling.get_text(strip=True)
-        return ""
+        if not h5_tag:
+            return ""
+        # Current pages: <div class=acl-markup-paragraphs><p>...</p>...</div>;
+        # older pages: a single <span>.
+        body = h5_tag.find_next_sibling(['div', 'span'])
+        if not body:
+            return ""
+        paragraphs = body.find_all('p') if body.name == 'div' else []
+        if paragraphs:
+            return ' '.join(filter(None, (self._text(p) for p in paragraphs)))
+        return self._text(body)
 
     def _extract_paper_id(self, url: str) -> str:
         match = re.search(r'https://aclanthology\.org/(.*)', url)

@@ -553,6 +553,43 @@ class SourceLifecycleTests(unittest.TestCase):
                 2025, [main_track, industry, findings])
         self.assertEqual(tracks, [main_track, industry])
 
+    def test_acl_anthology_paper_text_keeps_spaces_and_new_abstract_markup(self):
+        # Structure of a current aclanthology.org paper page (2026-12):
+        # acl-fixed-case spans inside the title, abstract paragraphs in a
+        # div instead of the older <span>.
+        html = b"""<h2 id=title><a href=https://aclanthology.org/x.pdf>
+          Language Varieties of <span class=acl-fixed-case>I</span>taly and
+          <span class=acl-fixed-case>A</span>mbi<span class=acl-fixed-case>FC</span>
+          </a></h2>
+          <p class=lead><a href=/people/a/>Ada
+            Lovelace</a>, <a href=/people/b/>Alan Turing</a></p>
+          <div class=card-body><h5 class=card-title>Abstract</h5><div
+          class=acl-markup-paragraphs><p>We study <i>BERT</i> on
+          <span class=acl-fixed-case>I</span>talian.</p><p>Second
+          paragraph.</p></div></div>"""
+        soup = BeautifulSoup(html, "html.parser")
+        with patch("scrapers.acl_anthology.create_gemini_model",
+                   return_value=None):
+            scraper = ACLAnthologyScraper("acl")
+
+        self.assertEqual(scraper._extract_title(soup),
+                         "Language Varieties of Italy and AmbiFC")
+        self.assertEqual(scraper._extract_authors(soup),
+                         ["Ada Lovelace", "Alan Turing"])
+        self.assertEqual(scraper._extract_abstract(soup),
+                         "We study BERT on Italian. Second paragraph.")
+
+    def test_acl_anthology_abstract_still_reads_legacy_span_markup(self):
+        html = b"""<h5 class=card-title>Abstract</h5><span>An older
+          <span class=acl-fixed-case>BERT</span> abstract.</span>"""
+        soup = BeautifulSoup(html, "html.parser")
+        with patch("scrapers.acl_anthology.create_gemini_model",
+                   return_value=None):
+            scraper = ACLAnthologyScraper("acl")
+
+        self.assertEqual(scraper._extract_abstract(soup),
+                         "An older BERT abstract.")
+
     def test_eccv_virtual_poster_parser_uses_ecva_submission_id(self):
         html = '''<h1 class="event-title">A Useful Paper</h1>
           <div class="event-organizers">Ada Lovelace ⋅ Alan Turing</div>
