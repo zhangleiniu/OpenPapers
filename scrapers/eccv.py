@@ -50,6 +50,29 @@ _VIRTUAL_SITE_YEARS = {2026}
 _VIRTUAL_POSTER_RE = re.compile(r'^/virtual/(\d{4})/poster/\d+$')
 _SUBMISSION_PDF_RE = re.compile(r'/(\d+)\.pdf$')
 
+# Papers whose source PDF is broken (truncated, no trailing %%EOF) and whose
+# replacement was verified to be the camera-ready version: same authors and
+# abstract as the official record, ECCV/LNCS format. Version-pinned so the
+# bytes cannot silently change.
+_PDF_URL_OVERRIDES = {
+    # media.eventhosts.cc .../7104.pdf is truncated at the source; arXiv v2
+    # is the camera-ready with the supplementary appended.
+    '7104_ECCV_2026_paper': 'https://arxiv.org/pdf/2602.23290v2',
+    # media.eventhosts.cc .../5826.pdf is truncated at the source; arXiv v1
+    # is labelled "ECCV 2026" by its authors.
+    '5826_ECCV_2026_paper': 'https://arxiv.org/pdf/2607.29463v1',
+}
+
+# Papers whose ECVA page links another paper's Springer DOI. Each value was
+# verified on doi.org/CrossRef to carry this paper's title and authors.
+_DOI_OVERRIDES = {
+    # ECVA links 4746 (Customize-A-Video) to 978-3-031-73411-3_20, which
+    # resolves to 4743 (SMILe) on the same ECVA listing.
+    '4746_ECCV_2024_paper': '10.1007/978-3-031-73024-5_20',
+    # ECVA links 12638 (DεpS) to 978-3-031-73024-5_20, which is 4746's.
+    '12638_ECCV_2024_paper': '10.1007/978-3-031-73024-5_19',
+}
+
 
 class ECCVScraper(BaseScraper):
     """ECCV conference scraper using ecva.net."""
@@ -58,6 +81,7 @@ class ECCVScraper(BaseScraper):
     BASE_URL = "https://www.ecva.net/"
     REQUEST_DELAY = 0.15
     TIMEOUT = 45
+    PDF_DOWNLOAD_WORKERS = 8
 
 
     def __init__(self):
@@ -80,6 +104,8 @@ class ECCVScraper(BaseScraper):
             url = f"{self.base_url}/papers.php"
             response = self.session.get(url)
             if not response:
+                if year in _VIRTUAL_SITE_YEARS:
+                    return self._get_virtual_site_urls(year)
                 return []
 
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -106,7 +132,30 @@ class ECCVScraper(BaseScraper):
             return []
 
     def parse_paper(self, url: str) -> Optional[Dict]:
-        """Parse a single ECCV paper from its ecva.net page."""
+        """Parse a single ECCV paper, applying any verified PDF override."""
+        paper = self._parse_paper(url)
+        if paper:
+            self._apply_pdf_override(paper)
+        return paper
+
+    def download_pdf(self, paper: Dict, year: int,
+                     overwrite: bool = False) -> bool:
+        """Download a paper's PDF, from its verified override if it has one.
+
+        Existing records are resumed without being re-parsed, so the override
+        is also applied here; their broken local file fails the PDF check
+        and is replaced by the retry pass.
+        """
+        self._apply_pdf_override(paper)
+        return super().download_pdf(paper, year, overwrite=overwrite)
+
+    @staticmethod
+    def _apply_pdf_override(paper: Dict) -> None:
+        replacement = _PDF_URL_OVERRIDES.get(paper.get('id'))
+        if replacement:
+            paper['pdf_url'] = replacement
+
+    def _parse_paper(self, url: str) -> Optional[Dict]:
         if '/virtual/' in url:
             return self._parse_virtual_poster(url)
         try:
@@ -137,7 +186,7 @@ class ECCVScraper(BaseScraper):
                 'source_ids': {'ecva': paper_id},
                 'publication_status': 'archival',
             }
-            extra = self._fetch_bibtex_extra(soup)
+            extra = self._fetch_bibtex_extra(soup, paper_id)
             if extra:
                 paper['bibtex_extra'] = extra
 
@@ -208,6 +257,10 @@ class ECCVScraper(BaseScraper):
         abstract_div = soup.find('div', id='abstractText')
         abstract = abstract_div.get_text(' ', strip=True) if abstract_div else ""
         paper_id = f"{submission.group(1)}_ECCV_{year_match.group(1)}_paper"
+        # The conference's final camera-ready PDFs are archival once Springer
+        # has published the proceedings.  ECCV 2026's 78-volume proceedings
+        # (LNCS 17001--17078) contain the same 2,834 papers exposed here.
+        status = 'archival' if int(year_match.group(1)) == 2026 else 'provisional'
         return {
             'id': paper_id,
             'title': title,
@@ -217,18 +270,20 @@ class ECCVScraper(BaseScraper):
             'metadata_source': 'ecva_virtual',
             'source_id': paper_id,
             'source_ids': {'ecva_virtual': paper_id},
-            'publication_status': 'provisional',
+            'publication_status': status,
         }
 
-    def _fetch_bibtex_extra(self, soup: BeautifulSoup) -> Dict[str, str]:
+    def _fetch_bibtex_extra(self, soup: BeautifulSoup,
+                            paper_id: str = "") -> Dict[str, str]:
         """ecva.net (the free mirror we scrape) doesn't publish its own
         BibTeX, but every paper links to its Springer DOI. Resolve that DOI
         via CrossRef content negotiation to get Springer's official record
         (pages/ISBN/publisher/an ECCV-edition-specific booktitle) — one
         extra request per paper. Best-effort: returns {} if CrossRef is
-        unreachable or the paper has no DOI link yet.
+        unreachable or the paper has no DOI link yet. A verified entry in
+        _DOI_OVERRIDES replaces a DOI link that ECVA got wrong.
         """
-        doi = self._extract_doi(soup)
+        doi = _DOI_OVERRIDES.get(paper_id) or self._extract_doi(soup)
         if not doi:
             return {}
         response = self.session.get(
@@ -252,10 +307,17 @@ class ECCVScraper(BaseScraper):
         return extra
 
     def _extract_doi(self, soup: BeautifulSoup) -> str:
+        """Return the Springer DOI from the page's "DOI" link.
+
+        Whitespace is removed first: ECVA's 2022 pages for two LNCS volumes
+        write ".../978-3-031-19830-4 _1", and stopping at the space would
+        leave the proceedings-volume DOI instead of the chapter DOI.
+        """
         for a in soup.find_all('a', href=True):
             if a.get_text(strip=True).lower() != 'doi':
                 continue
-            match = re.search(r'10\.\d{4,9}/\S+', a['href'])
+            href = re.sub(r'\s+|%20', '', a['href'])
+            match = re.search(r'10\.\d{4,9}/\S+', href)
             if match:
                 return match.group(0)
         return ""

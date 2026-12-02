@@ -62,13 +62,13 @@ partially included where available.
 - **COLT** (2011–2026)
 - **UAI** (2015–2026)
 - **JMLR** (2000–2026)
-- **AISTATS** (1995, 1997, 1999, 2001, 2003, 2005, 2009–2025; provisional: 2026)
+- **AISTATS** (1995, 1997, 1999, 2001, 2003, 2005, 2009–2026)
 - **IJCAI** (2017–2026)
 - **ACL** (1979–2026)
-- **EMNLP** (1996–2025)
+- **EMNLP** (1996–2026)
 - **NAACL** (2000–2001, 2003–2004, 2006–2007, 2009–2010, 2012–2013, 2015–2016, 2018–2019, 2021–2022, 2024–2025)
 - **ICCV** (2013, 2015, 2017, 2019, 2021, 2023, 2025)
-- **ECCV** (2018, 2020, 2022, 2024; provisional: 2026)
+- **ECCV** (2018, 2020, 2022, 2024, 2026)
 <!-- END GENERATED COVERAGE -->
 
 [Full coverage and quality report](./statistics.md) — regenerate with
@@ -246,20 +246,23 @@ Detailed logs are saved to `scraper.log` with console progress. Use
 
 ## Citation
 
-If you use this project in your research, please cite our paper, accepted at
-the 2026 SIAM International Conference on Data Mining (SDM26). The proceedings
-DOI and page numbers are not available yet; this entry links to the current
-preprint and will be updated after publication.
+If you use this project in your research, please cite our paper, published in
+the Proceedings of the 2026 SIAM International Conference on Data Mining (SDM):
 
 ```bibtex
 @inproceedings{ratul2026masterset,
   title     = {{MasterSet}: A Large-Scale Benchmark for Must-Cite Citation Recommendation in the {AI/ML} Literature},
   author    = {Ratul, Md Toyaha Rahman and Chen, Zhiqian and Fu, Kaiqun and Ji, Taoran and Zhang, Lei},
-  booktitle = {Proceedings of the 2026 SIAM International Conference on Data Mining (SDM26)},
+  booktitle = {Proceedings of the 2026 SIAM International Conference on Data Mining (SDM)},
+  pages     = {518--536},
   year      = {2026},
-  url       = {https://arxiv.org/abs/2604.17680}
+  publisher = {SIAM},
+  doi       = {10.1137/1.9781611979329.37},
+  url       = {https://doi.org/10.1137/1.9781611979329.37}
 }
 ```
+
+Open-access preprint: [arXiv:2604.17680](https://arxiv.org/abs/2604.17680).
 
 ## Acknowledgements
 
@@ -270,9 +273,15 @@ providing the compute resources used in this project.
 
 The source code in this repository is licensed under the [MIT License](./LICENSE).
 
-The scraper output is not covered by the software license. This project does
-not claim ownership of paper metadata, abstracts, or PDFs retrieved from
-public conference and publisher websites. Those materials remain subject to
+Data created by this project is released under the
+[Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/):
+the venue registry, main-track classifications, verification records against
+the official proceedings, per-paper provenance (source, retrieval date, parser
+path) and the coverage and quality report.
+
+Material retrieved from conference and publisher websites is not covered by
+either licence. This project does not claim ownership of paper metadata,
+abstracts, or PDFs retrieved from public conference and publisher websites. Those materials remain subject to
 the rights and terms of their respective authors, publishers, and source
 websites.
 

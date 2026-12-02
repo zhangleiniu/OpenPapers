@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 
 import main
 from automation.monitor import Monitor, StateStore, load_registry, save_snapshot
+from scrapers.acl_anthology import ACLAnthologyScraper
 from scrapers.base import BaseScraper
 from scrapers.eccv import ECCVScraper
 from scrapers.icml import ICMLScraper
@@ -20,7 +21,11 @@ from scrapers.colm import COLMScraper
 from scrapers.ecai import ECAIScraper
 from scrapers.tacl import TACLScraper
 from scrapers.openreview import OpenReviewClient
+from scrapers.uai import UAIScraper
 from postprocessing.backfill_missing_metadata_fields import enrich_papers
+from postprocessing.check_unique_links import (
+    find_problems, main as check_unique_links_main,
+)
 from postprocessing.generate_statistics import (
     format_years, render_readme_coverage, replace_generated_section, scan,
 )
@@ -54,6 +59,23 @@ class BibtexTests(unittest.TestCase):
         self.assertIn("pages={1--21}", paper["bibtex"])
         self.assertIn("doi={10.1/x}", paper["bibtex"])
         self.assertEqual(paper["bibtex_extra"], {"pages": "1-21", "doi": "10.1/x"})
+
+    def test_assign_bibtex_suffix_never_collides_with_another_base_key(self):
+        # "M+" and "Memory" both give base key wang2025m, so they are
+        # suffixed; "MA-LoT" alone gives wang2025ma, which suffix "a" on the
+        # first group would otherwise duplicate (seen in ICML 2025).
+        def paper(pid, title):
+            return {"id": pid, "title": title, "authors": ["Yu Wang"],
+                    "year": 2025, "conference": "icml"}
+        papers = [paper("p1", "M+: Extending Memory"),
+                  paper("p2", "M: Memory Again"),
+                  paper("p3", "MA-LoT: Lean Proofs")]
+
+        assign_bibtex(papers)
+
+        keys = [p["bibtex"].split("{", 1)[1].split(",", 1)[0] for p in papers]
+        self.assertEqual(len(set(keys)), 3, keys)
+        self.assertEqual(keys[2], "wang2025ma")
 
     def test_merge_bibtex_extra_no_op_without_existing_bibtex(self):
         paper = {"id": "p2", "title": "No Bibtex Yet", "authors": [], "year": 2026,
@@ -236,6 +258,17 @@ class CompletenessTests(unittest.TestCase):
                 issues = main.completeness_issues([paper])
 
         self.assertEqual(issues, {"abstract": 1, "invalid_pdf": 1})
+
+    def test_truncated_pdf_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            pdf = root / "papers/acl/2026/p.pdf"
+            pdf.parent.mkdir(parents=True)
+            pdf.write_bytes(b"%PDF-1.7\n" + b"x" * 4096)
+            with patch.object(main, "DATA_ROOT", root):
+                issues = main.completeness_issues([self._complete_paper()])
+
+        self.assertEqual(issues, {"invalid_pdf": 1})
 
     def test_metadata_level_accepts_provisional_record_without_pdf(self):
         paper = self._complete_paper()
@@ -577,6 +610,35 @@ class SourceLifecycleTests(unittest.TestCase):
                          "https://eccv.ecva.net/virtual/2026/papers.html")
         self.assertEqual(urls, ["https://eccv.ecva.net/virtual/2026/poster/4784"])
 
+    def test_eccv_2026_falls_back_when_ecva_is_unreachable(self):
+        scraper = ECCVScraper()
+        virtual = Mock(content=(
+            b'<a href="/virtual/2026/poster/4784">Paper</a>'))
+        with patch.object(scraper.session, "get",
+                          side_effect=[None, virtual]) as get:
+            urls = scraper.get_paper_urls(2026)
+        self.assertEqual(get.call_count, 2)
+        self.assertEqual(urls, ["https://eccv.ecva.net/virtual/2026/poster/4784"])
+
+    def test_acl_anthology_never_selects_findings_tracks(self):
+        with patch("scrapers.acl_anthology.create_gemini_model",
+                   return_value=None):
+            scraper = ACLAnthologyScraper("emnlp")
+        main_track = "proceedings of the 2025 conference on empirical methods"
+        industry = main_track + ": industry track"
+        findings = ("findings of the association for computational "
+                    "linguistics: emnlp 2025")
+        with tempfile.TemporaryDirectory() as tmp:
+            scraper._cache_path = Path(tmp) / "emnlp_tracks.json"
+            scraper._cache_path.write_text(json.dumps({"2025": {"tracks": [
+                {"name": main_track, "is_full_regular": True},
+                {"name": industry, "is_full_regular": True},
+                {"name": findings, "is_full_regular": True},
+            ]}}))
+            tracks = scraper._get_relevant_tracks(
+                2025, [main_track, industry, findings])
+        self.assertEqual(tracks, [main_track, industry])
+
     def test_eccv_virtual_poster_parser_uses_ecva_submission_id(self):
         html = '''<h1 class="event-title">A Useful Paper</h1>
           <div class="event-organizers">Ada Lovelace ⋅ Alan Turing</div>
@@ -591,10 +653,37 @@ class SourceLifecycleTests(unittest.TestCase):
         self.assertEqual(paper["id"], "7443_ECCV_2026_paper")
         self.assertEqual(paper["authors"], ["Ada Lovelace", "Alan Turing"])
         self.assertEqual(paper["abstract"], "Useful abstract.")
-        self.assertEqual(paper["publication_status"], "provisional")
+        self.assertEqual(paper["publication_status"], "archival")
         self.assertEqual(
             paper["pdf_url"],
             "https://media.eventhosts.cc/Conferences/ECCV2026/pdfs/7443.pdf")
+
+    def test_eccv_pdf_override_replaces_broken_source_pdf(self):
+        scraper = ECCVScraper()
+        html = b'''<h1 class="event-title">LineGraph2Road</h1>
+          <div class="event-organizers">Zhengyang Wei</div>
+          <a href="https://media.eventhosts.cc/Conferences/ECCV2026/pdfs/7104.pdf">
+            Paper PDF</a>'''
+        with patch.object(scraper.session, "get",
+                          return_value=Mock(content=html)):
+            paper = scraper.parse_paper(
+                "https://eccv.ecva.net/virtual/2026/poster/4703")
+        self.assertEqual(paper["id"], "7104_ECCV_2026_paper")
+        self.assertEqual(paper["pdf_url"], "https://arxiv.org/pdf/2602.23290v2")
+
+        # A resumed record is not re-parsed; the download still uses the
+        # override.
+        stored = {"id": "7104_ECCV_2026_paper", "title": "LineGraph2Road",
+                  "pdf_url": "https://media.eventhosts.cc/Conferences/"
+                             "ECCV2026/pdfs/7104.pdf"}
+        with tempfile.TemporaryDirectory() as temp_dir, \
+                patch("scrapers.base.PAPERS_DIR", Path(temp_dir)), \
+                patch.object(scraper.session, "download_file",
+                             return_value=True) as download:
+            self.assertTrue(scraper.download_pdf(stored, 2026))
+        self.assertEqual(download.call_args.args[0],
+                         "https://arxiv.org/pdf/2602.23290v2")
+        self.assertEqual(stored["pdf_url"], "https://arxiv.org/pdf/2602.23290v2")
 
     def test_eccv_virtual_poster_without_pdf_is_rejected(self):
         html = b'<h1 class="event-title">A Useful Paper</h1>'
@@ -616,6 +705,56 @@ class SourceLifecycleTests(unittest.TestCase):
         self.assertEqual(paper["id"], "7443_ECCV_2026_paper")
         self.assertEqual(paper["metadata_source"], "ecva")
         self.assertEqual(paper["publication_status"], "archival")
+
+    def test_eccv_doi_link_with_space_keeps_chapter_suffix(self):
+        # ECVA's 2022 pages for LNCS 13694/13697 write the chapter link as
+        # ".../978-3-031-19830-4 _1"; stopping at the space yields the
+        # proceedings-volume DOI shared by every paper in the volume.
+        soup = BeautifulSoup(
+            '<a href="https://link.springer.com/chapter/'
+            '10.1007/978-3-031-19830-4 _1">DOI</a>', "html.parser")
+
+        self.assertEqual(ECCVScraper()._extract_doi(soup),
+                         "10.1007/978-3-031-19830-4_1")
+
+    def test_eccv_doi_override_replaces_wrong_source_doi(self):
+        # ECVA links 4746 (Customize-A-Video) to 4743's (SMILe) chapter DOI.
+        scraper = ECCVScraper()
+        page = Mock(content=b'''<div id="papertitle">Customize-A-Video</div>
+          <a href="../papers/04746.pdf">pdf</a>
+          <a href="https://link.springer.com/chapter/10.1007/978-3-031-73411-3_20">DOI</a>''')
+        crossref = Mock(text="@inbook{x, DOI={10.1007/978-3-031-73024-5_20}}")
+        url = ("https://www.ecva.net/papers/eccv_2024/papers_ECCV/html/"
+               "4746_ECCV_2024_paper.php")
+
+        with patch.object(scraper.session, "get",
+                          side_effect=[page, crossref]) as get:
+            paper = scraper.parse_paper(url)
+
+        self.assertEqual(get.call_args_list[1].args[0],
+                         "https://doi.org/10.1007/978-3-031-73024-5_20")
+        self.assertEqual(paper["bibtex_extra"]["doi"],
+                         "10.1007/978-3-031-73024-5_20")
+
+    def test_uai_legacy_url_is_the_papers_own_pdf(self):
+        rows = {
+            2015: '''<table><tr><td><a href="proceedings/papers/9.pdf">pdf</a>
+                     <b>ID: 9</b></td><td><div><b>Bethe Approximations</b>
+                     <i>Adrian Weller, Cambridge</i></div></td></tr></table>''',
+            2017: '''<table><tr><td><a href='http://auai.org/uai2017/proceedings/papers/65.pdf'>pdf</a></td>
+                     <td><h5>ID: 65</h5><h4>A Fast Eigensolver</h4>Ada Lovelace</td></tr></table>''',
+        }
+        expected = {
+            2015: "https://www.auai.org/uai2015/proceedings/papers/9.pdf",
+            2017: "https://www.auai.org/uai2017/proceedings/papers/65.pdf",
+        }
+        scraper = UAIScraper()
+        for year, html in rows.items():
+            with self.subTest(year=year):
+                soup = BeautifulSoup(html, "html.parser")
+                [paper] = scraper._legacy_extract_all_papers(
+                    soup, year, "https://www.auai.org/listing")
+                self.assertEqual(paper["url"], expected[year])
 
     def test_parallel_pdf_retry_checkpoints_distinct_papers(self):
         class RetryScraper:
@@ -646,8 +785,8 @@ class SourceLifecycleTests(unittest.TestCase):
         from utils import RobustSession
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "p.pdf"
-            old = b"%PDF-1.7 provisional" + b"x" * 2048
-            new = b"%PDF-1.7 camera-ready" + b"y" * 2048
+            old = b"%PDF-1.7 provisional" + b"x" * 2048 + b"\n%%EOF\n"
+            new = b"%PDF-1.7 camera-ready" + b"y" * 2048 + b"\n%%EOF\n"
             path.write_bytes(old)
             session = RobustSession(delay=0)
             response = Mock(headers={},
@@ -662,11 +801,46 @@ class SourceLifecycleTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), new)
             self.assertFalse(path.with_name("p.pdf.part").exists())
 
+    def test_truncated_download_is_rejected_and_keeps_existing_pdf(self):
+        from utils import RobustSession
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "p.pdf"
+            old = b"%PDF-1.7 provisional" + b"x" * 2048 + b"\n%%EOF\n"
+            path.write_bytes(old)
+            truncated = b"%PDF-1.7 camera-ready" + b"y" * 4096
+            session = RobustSession(delay=0)
+            response = Mock(headers={},
+                            iter_content=Mock(return_value=[truncated]))
+            with patch.object(session, "get", return_value=response):
+                self.assertFalse(session.download_file(
+                    "https://x/p.pdf", path, overwrite=True))
+            self.assertEqual(path.read_bytes(), old)
+            self.assertFalse(path.with_name("p.pdf.part").exists())
+
+            new_path = Path(temp_dir) / "new.pdf"
+            with patch.object(session, "get", return_value=response):
+                self.assertFalse(session.download_file(
+                    "https://x/new.pdf", new_path))
+            self.assertFalse(new_path.exists())
+
+    def test_invalid_existing_pdf_is_replaced_by_valid_download(self):
+        from utils import RobustSession
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "p.pdf"
+            path.write_bytes(b"%PDF-1.7 truncated" + b"x" * 4096)
+            new = b"%PDF-1.7 camera-ready" + b"y" * 2048 + b"\n%%EOF\n"
+            session = RobustSession(delay=0)
+            response = Mock(headers={}, iter_content=Mock(return_value=[new]))
+            with patch.object(session, "get", return_value=response) as get:
+                self.assertTrue(session.download_file("https://x/p.pdf", path))
+            get.assert_called_once()
+            self.assertEqual(path.read_bytes(), new)
+
     def test_failed_overwrite_keeps_existing_pdf(self):
         from utils import RobustSession
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "p.pdf"
-            old = b"%PDF-1.7 provisional" + b"x" * 2048
+            old = b"%PDF-1.7 provisional" + b"x" * 2048 + b"\n%%EOF\n"
             path.write_bytes(old)
             session = RobustSession(delay=0)
             response = Mock(headers={}, iter_content=Mock(
@@ -686,9 +860,28 @@ class SourceLifecycleTests(unittest.TestCase):
             paper = {"pdf_path": "papers/icml/2026/p.pdf"}
             with patch("scrapers.base.DATA_ROOT", root):
                 self.assertFalse(BaseScraper._has_valid_local_pdf(paper))
-            path.write_bytes(b"%PDF-1.7\n" + b"x" * 2048)
+            path.write_bytes(b"%PDF-1.7\n" + b"x" * 2048 + b"\n%%EOF\n")
             with patch("scrapers.base.DATA_ROOT", root):
                 self.assertTrue(BaseScraper._has_valid_local_pdf(paper))
+            path.write_bytes(b"%PDF-1.7\n" + b"x" * 2048)
+            with patch("scrapers.base.DATA_ROOT", root):
+                self.assertFalse(BaseScraper._has_valid_local_pdf(paper))
+
+    def test_pdf_file_problem_requires_trailing_eof_marker(self):
+        from utils import PDF_EOF_WINDOW, pdf_file_problem
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "p.pdf"
+            path.write_bytes(b"%PDF-1.6\n" + b"x" * 2048 + b"\n%%EOF\n" +
+                             b" " * 512)
+            self.assertIsNone(pdf_file_problem(path, min_size=1024))
+            # A truncated incremental update: an earlier section's %%EOF
+            # survives, but not in the trailing window.
+            path.write_bytes(b"%PDF-1.6\n%%EOF\n" +
+                             b"x" * (PDF_EOF_WINDOW + 100))
+            self.assertEqual(pdf_file_problem(path), "missing_eof")
+            path.write_bytes(b"<html>%%EOF</html>")
+            self.assertEqual(pdf_file_problem(path), "invalid_signature")
+            self.assertEqual(pdf_file_problem(path, min_size=1024), "undersized")
 
 
 class NewVenueParserTests(unittest.TestCase):
@@ -922,6 +1115,50 @@ class IndependentValidationTests(unittest.TestCase):
         self.assertEqual(issues, {
             "duplicate_ids": 1, "invalid_pdf_signature": 2, "paper_count": 1})
 
+    def test_truncated_pdf_is_reported(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            pdf = root / "papers/icml/2026/p.pdf"
+            pdf.parent.mkdir(parents=True)
+            pdf.write_bytes(b"%PDF-1.7\n" + b"x" * 2048)
+            paper = {
+                "id": "p", "title": "T", "authors": ["A"], "abstract": "A",
+                "year": 2026, "conference": "icml", "url": "https://x",
+                "bibtex": "@x{p}", "pdf_path": "papers/icml/2026/p.pdf",
+            }
+
+            issues = validate([paper], root, level="metadata", require_pdfs=True)
+
+        self.assertEqual(issues, {"truncated_pdf": 1})
+
+    def test_shared_urls_and_dois_are_reported_across_files(self):
+        def paper(pid, url, doi):
+            return {"id": pid, "url": url,
+                    "bibtex": f"@x{{{pid},\n  doi={{{doi}}}\n}}",
+                    "bibtex_extra": {"doi": doi}}
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "a").mkdir()
+            (root / "b").mkdir()
+            (root / "a/a_2022.json").write_text(json.dumps([
+                paper("1", "https://x/list", "10.1007/978-3-031-19830-4"),
+                paper("2", "https://x/list", "10.1007/978-3-031-19830-4_2"),
+            ]))
+            (root / "b/b_2024.json").write_text(json.dumps([
+                paper("3", "https://x/3", "10.1007/978-3-031-19830-4_2"),
+            ]))
+
+            problems = find_problems(root)
+            clean = check_unique_links_main(["--metadata-root", str(root / "b")])
+
+        self.assertEqual(list(problems["shared url"]), ["https://x/list"])
+        self.assertEqual(problems["shared doi"]["10.1007/978-3-031-19830-4_2"],
+                         [("a_2022.json", "2"), ("b_2024.json", "3")])
+        self.assertEqual(list(problems["springer book doi"]),
+                         ["10.1007/978-3-031-19830-4"])
+        self.assertEqual(clean, 0)
+
 
 class CliTests(unittest.TestCase):
     def test_missing_year_returns_nonzero(self):
@@ -972,7 +1209,7 @@ class StatisticsTests(unittest.TestCase):
             metadata.mkdir(parents=True)
             pdf = root / "papers/acl/2026/p.pdf"
             pdf.parent.mkdir(parents=True)
-            pdf.write_bytes(b"%PDF-1.7\n" + b"x" * 1024)
+            pdf.write_bytes(b"%PDF-1.7\n" + b"x" * 1024 + b"\n%%EOF\n")
             (metadata / "acl_2026.json").write_text(
                 '[{"id":"p","title":"T","authors":["A B"],'
                 '"abstract":"A","bibtex":"@x{p}",'
@@ -983,6 +1220,24 @@ class StatisticsTests(unittest.TestCase):
         self.assertEqual(row["papers"], 1)
         self.assertEqual(row["pdfs"], 1)
         self.assertEqual(row["missing_pdfs"], 0)
+
+    def test_scan_counts_truncated_pdf_as_invalid(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            metadata = root / "metadata/acl"
+            metadata.mkdir(parents=True)
+            pdf = root / "papers/acl/2026/p.pdf"
+            pdf.parent.mkdir(parents=True)
+            pdf.write_bytes(b"%PDF-1.7\n" + b"x" * 4096)
+            (metadata / "acl_2026.json").write_text(
+                '[{"id":"p","title":"T","authors":["A B"],'
+                '"abstract":"A","bibtex":"@x{p}",'
+                '"pdf_path":"papers/acl/2026/p.pdf"}]', encoding="utf-8")
+
+            row = scan(root / "metadata", root)["acl"][2026]
+
+        self.assertEqual(row["pdfs"], 0)
+        self.assertEqual(row["invalid_pdfs"], 1)
 
 
 if __name__ == "__main__":
