@@ -965,6 +965,39 @@ class NewVenueParserTests(unittest.TestCase):
         self.assertEqual(download.call_args.kwargs["method"], "POST")
         self.assertEqual(download.call_args.kwargs["data"], {"id": "3"})
 
+    def test_ecai_pdf_retry_opens_article_page_for_session_cookie(self):
+        # IOS Press answers the PDF POST with 503 unless the session holds
+        # the cookie set by the article page. A resumed scrape retries
+        # missing PDFs before parsing any page, so download_pdf must fetch
+        # the article page itself when the cookie is missing.
+        paper = {"id": "FAIA250778", "title": "A Useful Paper",
+                 "article_id": "3",
+                 "url": "https://ebooks.iospress.nl/volumearticle/3"}
+        scraper = ECAIScraper()
+        events = []
+
+        def fake_get(url, **kwargs):
+            events.append(("get", url))
+            scraper.session.session.cookies.set(
+                "ASP.NET_SessionId", "x", domain="ebooks.iospress.nl")
+            return Mock()
+
+        def fake_download(url, path, **kwargs):
+            events.append(("post", url))
+            return True
+
+        with patch.object(scraper.session, "get", side_effect=fake_get), \
+                patch.object(scraper.session, "download_file",
+                             side_effect=fake_download):
+            self.assertTrue(scraper.download_pdf(paper, 2025))
+            self.assertTrue(scraper.download_pdf(paper, 2025))
+
+        self.assertEqual(events, [
+            ("get", "https://ebooks.iospress.nl/volumearticle/3"),
+            ("post", "https://ebooks.iospress.nl/Download/Pdf"),
+            ("post", "https://ebooks.iospress.nl/Download/Pdf"),
+        ])
+
     def test_tacl_volume_excludes_front_matter_by_id(self):
         html = b"""<strong><a class=align-middle href=/Q13-1000/>Front</a></strong>
           <strong><a class=align-middle href=/Q13-1001/>Paper One</a></strong>

@@ -40,6 +40,8 @@ logger = logging.getLogger(__name__)
 
 _SITE = "https://ebooks.iospress.nl"
 _PDF_ENDPOINT = f"{_SITE}/Download/Pdf"
+_SESSION_COOKIE = "ASP.NET_SessionId"
+_COOKIE_DOMAIN = "ebooks.iospress.nl"
 _MAX_LISTING_PAGES = 100
 
 # IOS Press volume slugs, from the FAIA book-series listing.
@@ -129,10 +131,20 @@ class ECAIScraper(BaseScraper):
 
     def download_pdf(self, paper: Dict, year: int,
                      overwrite: bool = False) -> bool:
-        """IOS Press serves PDFs from a form POST, not a GET URL."""
+        """IOS Press serves PDFs from a form POST, not a GET URL.
+
+        The POST answers 503 unless the session carries the ASP.NET session
+        cookie the article page sets. parse_paper normally sets it, but a
+        resumed scrape retries missing PDFs before parsing anything, so open
+        the article page here when the cookie is missing.
+        """
         article_id = paper.get('article_id')
         if not article_id:
             return super().download_pdf(paper, year, overwrite=overwrite)
+        if not self.session.session.cookies.get(
+                _SESSION_COOKIE, domain=_COOKIE_DOMAIN):
+            self.session.get(
+                paper.get('url') or f"{_SITE}/volumearticle/{article_id}")
         filename = get_paper_filename(paper)
         pdf_path = PAPERS_DIR / self.conference / str(year) / filename
         success = self.session.download_file(
