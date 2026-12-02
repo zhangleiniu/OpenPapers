@@ -213,25 +213,54 @@ def extract_authors_nougat(md_path):
 
 
 # ----------------------------------------------------------------------
+# Quality check for extracted abstracts
+# ----------------------------------------------------------------------
+# PDFs with broken font encodings (common in pre-2005 proceedings) make
+# GROBID emit symbol soup such as "ÏÓÖ" or "V d e ) 8 gf h". Real abstracts,
+# even math-heavy or non-English ones, score well above this threshold.
+_WORD_RE = re.compile(r"[A-Za-z][a-z'-]{2,}[.,;:)]?")
+MIN_ABSTRACT_CHARS = 40
+MIN_WORD_RATIO = 0.3
+
+
+def looks_like_abstract(text):
+    """True if text is long enough and mostly made of real words."""
+    if len(text) < MIN_ABSTRACT_CHARS:
+        return False
+    tokens = text.split()
+    words = sum(bool(_WORD_RE.fullmatch(t)) for t in tokens)
+    return words / len(tokens) >= MIN_WORD_RATIO
+
+
+# ----------------------------------------------------------------------
 # Backfill one field: GROBID first, Nougat fallback
 # ----------------------------------------------------------------------
-def backfill_value(stem, grobid_root, nougat_root, grobid_fn, nougat_fn):
-    """Return (value, source, reason). source in {grobid, nougat} or None."""
+def backfill_value(stem, grobid_root, nougat_root, grobid_fn, nougat_fn,
+                   is_valid=bool):
+    """Return (value, source, reason). source in {grobid, nougat} or None.
+
+    A value rejected by is_valid falls through to the next source.
+    """
     gp = grobid_root / (stem + ".grobid.tei.xml")
     np_ = nougat_root / (stem + ".md")
+    rejected = False
 
     if gp.is_file():
         val = grobid_fn(gp)
-        if val:
+        if val and is_valid(val):
             return val, "grobid", None
+        rejected = rejected or bool(val)
 
     if np_.is_file():
         val = nougat_fn(np_)
-        if val:
+        if val and is_valid(val):
             return val, "nougat", None
+        rejected = rejected or bool(val)
 
     if not gp.is_file() and not np_.is_file():
         return None, None, "no grobid or nougat output"
+    if rejected:
+        return None, None, "extracted text failed quality check"
     return None, None, "processed file present but nothing extracted"
 
 
@@ -267,7 +296,8 @@ def enrich_papers(papers, grobid_root=None, nougat_root=None,
             report["missing"]["abstract"] += 1
             val, src, reason = backfill_value(
                 stem, grobid_root, nougat_root,
-                extract_abstract_grobid, extract_abstract_nougat)
+                extract_abstract_grobid, extract_abstract_nougat,
+                looks_like_abstract)
             if val:
                 paper["abstract"] = val
                 paper[ABSTRACT_SOURCE_FIELD] = src
@@ -331,7 +361,8 @@ def main(do_abstract, do_authors, metadata_root, grobid_root, nougat_root):
                 missing["abstract"] += 1
                 val, src, reason = backfill_value(
                     stem, grobid_root, nougat_root,
-                    extract_abstract_grobid, extract_abstract_nougat)
+                    extract_abstract_grobid, extract_abstract_nougat,
+                    looks_like_abstract)
                 if val:
                     paper["abstract"] = val
                     paper[ABSTRACT_SOURCE_FIELD] = src

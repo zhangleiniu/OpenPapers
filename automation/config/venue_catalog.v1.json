@@ -244,6 +244,118 @@
         "capabilities": ["metadata", "pdf", "provisional_source", "archival_source"],
         "monitor_registered": true
       }
+    },
+    {
+      "venue_id": "tacl",
+      "display_name": "Transactions of the Association for Computational Linguistics",
+      "aliases": ["tacl"],
+      "official_domains": ["transacl.org"],
+      "archival_domains": ["aclanthology.org"],
+      "lifecycle": {
+        "kind": "continuous"
+      },
+      "scraper": {
+        "module": "scrapers.tacl",
+        "class_name": "TACLScraper",
+        "capabilities": ["metadata", "pdf", "archival_source"],
+        "monitor_registered": true
+      }
+    },
+    {
+      "venue_id": "eacl",
+      "display_name": "Conference of the European Chapter of the Association for Computational Linguistics",
+      "aliases": ["eacl"],
+      "official_domains": ["eacl.org"],
+      "archival_domains": ["aclanthology.org"],
+      "lifecycle": {
+        "kind": "annual"
+      },
+      "scraper": {
+        "module": "scrapers.eacl",
+        "class_name": "EACLScraper",
+        "capabilities": ["metadata", "pdf", "archival_source"],
+        "monitor_registered": true
+      }
+    },
+    {
+      "venue_id": "coling",
+      "display_name": "International Conference on Computational Linguistics",
+      "aliases": ["coling"],
+      "official_domains": ["coling.org"],
+      "archival_domains": ["aclanthology.org"],
+      "lifecycle": {
+        "kind": "annual"
+      },
+      "scraper": {
+        "module": "scrapers.coling",
+        "class_name": "COLINGScraper",
+        "capabilities": ["metadata", "pdf", "archival_source"],
+        "monitor_registered": true
+      }
+    },
+    {
+      "venue_id": "colm",
+      "display_name": "Conference on Language Modeling",
+      "aliases": ["colm"],
+      "official_domains": ["colmweb.org", "colm.cc"],
+      "archival_domains": ["openreview.net"],
+      "lifecycle": {
+        "kind": "annual"
+      },
+      "scraper": {
+        "module": "scrapers.colm",
+        "class_name": "COLMScraper",
+        "capabilities": ["metadata", "pdf", "provisional_source", "archival_source"],
+        "monitor_registered": true
+      }
+    },
+    {
+      "venue_id": "corl",
+      "display_name": "Conference on Robot Learning",
+      "aliases": ["corl"],
+      "official_domains": ["corl.org"],
+      "archival_domains": ["proceedings.mlr.press"],
+      "lifecycle": {
+        "kind": "annual"
+      },
+      "scraper": {
+        "module": "scrapers.corl",
+        "class_name": "CoRLScraper",
+        "capabilities": ["metadata", "pdf", "archival_source"],
+        "monitor_registered": true
+      }
+    },
+    {
+      "venue_id": "aamas",
+      "display_name": "International Conference on Autonomous Agents and Multiagent Systems",
+      "aliases": ["aamas"],
+      "official_domains": ["ifaamas.org"],
+      "archival_domains": ["www.ifaamas.org"],
+      "lifecycle": {
+        "kind": "annual"
+      },
+      "scraper": {
+        "module": "scrapers.aamas",
+        "class_name": "AAMASScraper",
+        "capabilities": ["metadata", "pdf", "archival_source"],
+        "monitor_registered": true
+      }
+    },
+    {
+      "venue_id": "ecai",
+      "display_name": "European Conference on Artificial Intelligence",
+      "aliases": ["ecai"],
+      "official_domains": ["eurai.org"],
+      "archival_domains": ["ebooks.iospress.nl"],
+      "lifecycle": {
+        "kind": "annual"
+      },
+      "scraper": {
+        "module": "scrapers.ecai",
+        "class_name": "ECAIScraper",
+        "capabilities": ["metadata", "pdf", "archival_source"],
+        "monitor_registered": true
+      }
     }
   ]
 }

@@ -19,7 +19,9 @@ NAMES = {
     "neurips": "NeurIPS", "icml": "ICML", "iclr": "ICLR", "aaai": "AAAI",
     "cvpr": "CVPR", "colt": "COLT", "uai": "UAI", "jmlr": "JMLR",
     "aistats": "AISTATS", "ijcai": "IJCAI", "acl": "ACL", "emnlp": "EMNLP",
-    "naacl": "NAACL", "iccv": "ICCV", "eccv": "ECCV",
+    "naacl": "NAACL", "iccv": "ICCV", "eccv": "ECCV", "tacl": "TACL",
+    "eacl": "EACL", "coling": "COLING", "colm": "COLM", "corl": "CoRL",
+    "aamas": "AAMAS", "ecai": "ECAI",
 }
 ORDER = list(NAMES)
 FIELDS = ("title", "authors", "abstract", "bibtex")

@@ -16,11 +16,13 @@
 
 ## Venue implementations
 
-[AAAI](./aaai.md), [ACL](./acl.md), [AISTATS](./aistats.md),
-[COLT](./colt.md), [CVPR](./cvpr.md), [ECCV](./eccv.md),
-[EMNLP](./emnlp.md), [ICCV](./iccv.md), [ICLR](./iclr.md),
-[ICML](./icml.md), [IJCAI](./ijcai.md), [JMLR](./jmlr.md),
-[NAACL](./naacl.md), [NeurIPS](./neurips.md), and [UAI](./uai.md).
+[AAAI](./aaai.md), [AAMAS](./aamas.md), [ACL](./acl.md),
+[AISTATS](./aistats.md), [COLING](./coling.md), [COLM](./colm.md),
+[COLT](./colt.md), [CoRL](./corl.md), [CVPR](./cvpr.md), [EACL](./eacl.md),
+[ECAI](./ecai.md), [ECCV](./eccv.md), [EMNLP](./emnlp.md), [ICCV](./iccv.md),
+[ICLR](./iclr.md), [ICML](./icml.md), [IJCAI](./ijcai.md), [JMLR](./jmlr.md),
+[NAACL](./naacl.md), [NeurIPS](./neurips.md), [TACL](./tacl.md), and
+[UAI](./uai.md).
 
 Each venue page documents implementation strategy and venue-specific exceptions.
 Actual downloaded years and counts are generated from the canonical data store

@@ -36,6 +36,13 @@ VENUE = {
     "ijcai":   ("inproceedings", "booktitle", "International Joint Conference on Artificial Intelligence", None),
     "neurips": ("inproceedings", "booktitle", "Advances in Neural Information Processing Systems", None),
     "jmlr":    ("article", "journal", "Journal of Machine Learning Research", None),
+    "tacl":    ("article", "journal", "Transactions of the Association for Computational Linguistics", None),
+    "eacl":    ("inproceedings", "booktitle", "Proceedings of the Conference of the European Chapter of the Association for Computational Linguistics", None),
+    "coling":  ("inproceedings", "booktitle", "Proceedings of the International Conference on Computational Linguistics", None),
+    "colm":    ("inproceedings", "booktitle", "Conference on Language Modeling", None),
+    "corl":    ("inproceedings", "booktitle", "Conference on Robot Learning", "PMLR"),
+    "aamas":   ("inproceedings", "booktitle", "Proceedings of the International Conference on Autonomous Agents and Multiagent Systems", "International Foundation for Autonomous Agents and Multiagent Systems"),
+    "ecai":    ("inproceedings", "booktitle", "European Conference on Artificial Intelligence", "IOS Press"),
 }
 
 STOPWORDS = {
@@ -232,13 +239,14 @@ class RobustSession:
         logger.warning(f"Rate limited for {retry_after}s")
     
     def download_file(self, url: str, filepath: Path, overwrite: bool = False,
-                      **request_kwargs) -> bool:
+                      method: str = "GET", **request_kwargs) -> bool:
         """Download file with error handling.
 
         A valid existing PDF is kept unless ``overwrite`` is set. The new
         file is written beside the target and only replaces it once the
         download completes and passes ``pdf_file_problem``, so a failed or
         invalid (e.g. truncated) download never replaces the old file.
+        ``method`` allows sources that serve PDFs from a form POST.
         """
         partial = filepath.with_name(filepath.name + ".part")
         try:
@@ -254,7 +262,10 @@ class RobustSession:
                 logger.warning("Replacing invalid existing PDF (%s): %s",
                                problem, filepath)
             
-            response = self.get(url, stream=True, **request_kwargs)
+            if method == "GET":
+                response = self.get(url, stream=True, **request_kwargs)
+            else:
+                response = self._request(method, url, stream=True, **request_kwargs)
             if not response:
                 return False
             

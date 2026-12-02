@@ -16,6 +16,10 @@ from scrapers.base import BaseScraper
 from scrapers.eccv import ECCVScraper
 from scrapers.icml import ICMLScraper
 from scrapers.ijcai import IJCAIScraper
+from scrapers.aamas import AAMASScraper
+from scrapers.colm import COLMScraper
+from scrapers.ecai import ECAIScraper
+from scrapers.tacl import TACLScraper
 from scrapers.openreview import OpenReviewClient
 from scrapers.uai import UAIScraper
 from postprocessing.backfill_missing_metadata_fields import enrich_papers
@@ -161,7 +165,7 @@ class EnrichmentTests(unittest.TestCase):
                 '<author><persName><forename>Ada</forename>'
                 '<surname>Lovelace</surname></persName></author>'
                 '</analytic></biblStruct></sourceDesc></fileDesc>'
-                '<profileDesc><abstract><p>Recovered abstract.</p></abstract>'
+                '<profileDesc><abstract><p>We recover the abstract from GROBID output.</p></abstract>'
                 '</profileDesc></teiHeader></TEI>',
                 encoding="utf-8")
             paper = {
@@ -172,7 +176,7 @@ class EnrichmentTests(unittest.TestCase):
             report = enrich_papers(
                 [paper], root / "grobid", root / "nougat")
 
-        self.assertEqual(paper["abstract"], "Recovered abstract.")
+        self.assertEqual(paper["abstract"], "We recover the abstract from GROBID output.")
         self.assertEqual(paper["abstract_source"], "grobid")
         self.assertEqual(paper["authors"], ["Ada Lovelace"])
         self.assertEqual(paper["authors_source"], "grobid")
@@ -185,7 +189,7 @@ class EnrichmentTests(unittest.TestCase):
             md_path.parent.mkdir(parents=True)
             md_path.write_text(
                 "# Paper title\nAda Lovelace, Alan Turing\n\n"
-                "###### Abstract\nFallback abstract.\n\n## 1 Introduction\nBody",
+                "###### Abstract\nWe fall back to the Nougat markdown abstract.\n\n## 1 Introduction\nBody",
                 encoding="utf-8")
             paper = {
                 "id": "p", "authors": [], "abstract": "",
@@ -194,9 +198,32 @@ class EnrichmentTests(unittest.TestCase):
 
             enrich_papers([paper], root / "grobid", root / "nougat")
 
-        self.assertEqual(paper["abstract"], "Fallback abstract.")
+        self.assertEqual(paper["abstract"], "We fall back to the Nougat markdown abstract.")
         self.assertEqual(paper["abstract_source"], "nougat")
         self.assertEqual(paper["authors_source"], "nougat")
+
+    def test_garbled_grobid_abstract_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            xml_path = root / "grobid/coling/2002/p.grobid.tei.xml"
+            xml_path.parent.mkdir(parents=True)
+            xml_path.write_text(
+                '<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader>'
+                '<profileDesc><abstract><p>V d e ) 8 gf h C 2 Ci 2j dk gk '
+                'rl 0m S Tn o 8 qp i r 8s</p></abstract></profileDesc>'
+                '</teiHeader></TEI>',
+                encoding="utf-8")
+            paper = {
+                "id": "p", "authors": ["Ada Lovelace"], "abstract": "",
+                "pdf_path": "papers/coling/2002/p.pdf",
+            }
+
+            report = enrich_papers([paper], root / "grobid", root / "nougat")
+
+        self.assertEqual(paper["abstract"], "")
+        self.assertNotIn("abstract_source", paper)
+        self.assertEqual(report["unfilled"]["abstract"],
+                         [("p", "extracted text failed quality check")])
 
 
 class CompletenessTests(unittest.TestCase):
@@ -501,6 +528,65 @@ class SourceLifecycleTests(unittest.TestCase):
             "2026-accepted-29")
         self.assertEqual(papers[0]["authors"], ["Ada Lovelace"])
         self.assertEqual(papers[0]["publication_status"], "provisional")
+
+    def test_ijcai_redesigned_paper_page_parser(self):
+        soup = BeautifulSoup("""
+          <h1 class="article__title">A Useful Paper</h1>
+          <p class="article__authors">
+            <span title="Oxford"><a href="/a">Ada Lovelace</a></span>,
+            <span title="Munich"><a href="/b">Jan K\u0159et\u00ednsk\u00fd</a></span>
+          </p>
+          <a class="action action--pdf" href="/proceedings/2026/0001.pdf">PDF</a>
+          <a class="action action--bib" href="/proceedings/2026/bibtex/1">Bib</a>
+          <div class="article__abstract">
+            <p class="eyebrow">Abstract</p>
+            <p>Useful   abstract.</p>
+          </div>
+          <h1>1 Introduction</h1><h2>1.1 Background</h2>
+        """, "html.parser")
+        scraper = IJCAIScraper.__new__(IJCAIScraper)
+        url = "https://www.ijcai.org/proceedings/2026/1"
+
+        self.assertEqual(scraper._extract_title(soup), "A Useful Paper")
+        self.assertEqual(scraper._extract_authors(soup),
+                         ["Ada Lovelace", "Jan K\u0159et\u00ednsk\u00fd"])
+        self.assertEqual(scraper._extract_abstract(soup), "Useful abstract.")
+        self.assertEqual(scraper._extract_pdf_url(soup, url),
+                         "https://www.ijcai.org/proceedings/2026/0001.pdf")
+
+    def test_ijcai_authors_without_recorded_affiliation(self):
+        soup = BeautifulSoup("""
+          <p class="article__authors">
+            <span title="Oxford"><a href="/a">Ada Lovelace</a></span>,
+            <a href="/b">Alan Turing</a>
+          </p>""", "html.parser")
+        scraper = IJCAIScraper.__new__(IJCAIScraper)
+
+        self.assertEqual(scraper._extract_authors(soup),
+                         ["Ada Lovelace", "Alan Turing"])
+
+    def test_ijcai_redesigned_listing_keeps_only_relevant_tracks(self):
+        html = b"""
+          <div class="section"><div class="section_title"><h3>Main Track</h3></div>
+            <div class="subsection"><div class="paper_wrapper paper-row">
+              <a class="title" href="/proceedings/2026/1">Kept</a>
+              <div class="details">Pages 3-11</div>
+              <a class="button" href="/proceedings/2026/1">Details</a>
+              <a class="button" href="/proceedings/2026/0001.pdf">PDF</a>
+            </div></div></div>
+          <div class="section"><div class="section_title"><h3>Demo Track</h3></div>
+            <div class="subsection"><div class="paper_wrapper paper-row">
+              <a class="title" href="/proceedings/2026/900">Dropped</a>
+            </div></div></div>"""
+        scraper = IJCAIScraper.__new__(IJCAIScraper)
+        scraper.base_url = "https://www.ijcai.org"
+        scraper.session = Mock()
+        scraper.session.get.return_value = Mock(content=html)
+        scraper.get_track_names = lambda year: ["main track", "demo track"]
+        scraper._get_relevant_tracks = lambda year, tracks: ["main track"]
+
+        self.assertEqual(scraper.get_paper_urls(2026),
+                         ["https://www.ijcai.org/proceedings/2026/1"])
 
     def test_ijcai_honors_robots_crawl_delay(self):
         self.assertGreaterEqual(IJCAIScraper().session.delay, 10)
@@ -835,6 +921,173 @@ class SourceLifecycleTests(unittest.TestCase):
             self.assertEqual(pdf_file_problem(path, min_size=1024), "undersized")
 
 
+class NewVenueParserTests(unittest.TestCase):
+    def test_aamas_contents_keeps_main_track_and_derives_pages(self):
+        html = """
+          <p><strong><a name="KT"></a>Keynote Talks</strong></p>
+          <p><a href="../pdfs/p1.pdf">A Keynote</a>&nbsp;<font>(Page
+            1)</font><font><br>Ann Speaker<i> (Somewhere)</i></font></p>
+          <p><strong><a name="FP"></a>Full Research Papers</strong></p>
+          <p><a href="../pdfs/p4.pdf">A Useful
+            Paper</a>&nbsp;<font>(Page 4)</font><font><br>
+            Ada Lovelace <i>(Analytical Engines)</i><br>Alan
+            Turing <i>(Bletchley)</i></font></p>
+          <p><strong><a name="EA"></a>Extended Abstracts</strong></p>
+          <p><a href="../pdfs/p13.pdf">A Short Paper</a>&nbsp;<font>(Page
+            13)</font><font><br>Grace Hopper <i>(Navy)</i></font></p>
+          <p><a href="../docs/welcome.pdf">Welcome</a></p>""".encode()
+
+        papers = AAMASScraper._parse_contents(
+            html, 2024,
+            "https://www.ifaamas.org/Proceedings/aamas2024/forms/contents.htm")
+
+        self.assertEqual([p["id"] for p in papers], ["p4"])
+        paper = papers[0]
+        self.assertEqual(paper["title"], "A Useful Paper")
+        self.assertEqual(paper["authors"], ["Ada Lovelace", "Alan Turing"])
+        self.assertEqual(paper["track"], "Full Research Papers")
+        self.assertEqual(paper["bibtex_extra"]["pages"], "4--12")
+        self.assertIn("23rd International Conference",
+                      paper["bibtex_extra"]["booktitle"])
+        self.assertEqual(
+            paper["pdf_url"],
+            "https://www.ifaamas.org/Proceedings/aamas2024/pdfs/p4.pdf")
+
+    def test_ecai_listing_uses_section_dividers_and_page_floor(self):
+        def item(title, authors, pages, article_id):
+            authors_div = (f'<div class="value authors">{authors}</div>'
+                           if authors else "")
+            return (f'<div class="bookseriesvolumearticlelistitem">'
+                    f'<div class="value title"><a href="/volumearticle/{article_id}">'
+                    f'{title}</a></div>{authors_div}'
+                    f'<div class="value pages">{pages}</div>'
+                    f'<form><input name="id" value="{article_id}"/></form></div>')
+        html = "".join([
+            item("Front Matter", "", "i - x", 1),
+            item("Main Track Papers", "", "1", 2),
+            item("A Useful Paper", "Ada Lovelace, Alan Turing", "3 - 10", 3),
+            item("Too Short", "Grace Hopper", "11 - 12", 4),
+            item("Demo Track", "", "13", 5),
+            item("A Demo", "Ada Lovelace", "14 - 21", 6),
+        ]).encode()
+
+        papers = ECAIScraper._select_main_track(ECAIScraper._parse_listing(html))
+
+        self.assertEqual([p["title"] for p in papers], ["A Useful Paper"])
+        self.assertEqual(papers[0]["authors"], ["Ada Lovelace", "Alan Turing"])
+        self.assertEqual(papers[0]["url"],
+                         "https://ebooks.iospress.nl/volumearticle/3")
+
+    def test_ecai_article_and_post_pdf_download(self):
+        html = b"""<meta name="citation_doi" content="10.3233/FAIA250778">
+          <meta name="citation_firstpage" content="3">
+          <meta name="citation_lastpage" content="10">
+          <div class="abstract">Abstract Useful abstract.</div>
+          <span class="metadata_label">Ebook</span>
+          <div class="value">Volume 413: ECAI 2025</div>"""
+        listed = {"title": "A Useful Paper", "authors": ["Ada Lovelace"],
+                  "article_id": "3", "track": "Machine Learning"}
+
+        paper = ECAIScraper._parse_article(html, listed)
+
+        self.assertEqual(paper["id"], "FAIA250778")
+        self.assertEqual(paper["abstract"], "Useful abstract.")
+        self.assertEqual(paper["bibtex_extra"]["pages"], "3--10")
+        self.assertEqual(paper["bibtex_extra"]["volume"], "413")
+
+        scraper = ECAIScraper()
+        with patch.object(scraper.session, "download_file",
+                          return_value=True) as download:
+            self.assertTrue(scraper.download_pdf(paper, 2025))
+        self.assertEqual(download.call_args.kwargs["method"], "POST")
+        self.assertEqual(download.call_args.kwargs["data"], {"id": "3"})
+
+    def test_ecai_pdf_retry_opens_article_page_for_session_cookie(self):
+        # IOS Press answers the PDF POST with 503 unless the session holds
+        # the cookie set by the article page. A resumed scrape retries
+        # missing PDFs before parsing any page, so download_pdf must fetch
+        # the article page itself when the cookie is missing.
+        paper = {"id": "FAIA250778", "title": "A Useful Paper",
+                 "article_id": "3",
+                 "url": "https://ebooks.iospress.nl/volumearticle/3"}
+        scraper = ECAIScraper()
+        events = []
+
+        def fake_get(url, **kwargs):
+            events.append(("get", url))
+            scraper.session.session.cookies.set(
+                "ASP.NET_SessionId", "x", domain="ebooks.iospress.nl")
+            return Mock()
+
+        def fake_download(url, path, **kwargs):
+            events.append(("post", url))
+            return True
+
+        with patch.object(scraper.session, "get", side_effect=fake_get), \
+                patch.object(scraper.session, "download_file",
+                             side_effect=fake_download):
+            self.assertTrue(scraper.download_pdf(paper, 2025))
+            self.assertTrue(scraper.download_pdf(paper, 2025))
+
+        self.assertEqual(events, [
+            ("get", "https://ebooks.iospress.nl/volumearticle/3"),
+            ("post", "https://ebooks.iospress.nl/Download/Pdf"),
+            ("post", "https://ebooks.iospress.nl/Download/Pdf"),
+        ])
+
+    def test_tacl_volume_excludes_front_matter_by_id(self):
+        html = b"""<strong><a class=align-middle href=/Q13-1000/>Front</a></strong>
+          <strong><a class=align-middle href=/Q13-1001/>Paper One</a></strong>
+          <strong><a class=align-middle href=/2024.tacl-1.0/>Front</a></strong>
+          <strong><a class=align-middle href=/2024.tacl-1.1/>Paper Two</a></strong>
+          <strong><a class=align-middle href=/people/x/>Not a paper</a></strong>"""
+
+        urls = TACLScraper()._extract_paper_urls(html)
+
+        self.assertEqual(urls, ["https://aclanthology.org/Q13-1001/",
+                                "https://aclanthology.org/2024.tacl-1.1/"])
+
+    def test_colm_accepted_list_is_provisional_and_keyed_by_openreview(self):
+        html = b"""<p><span>Award</span> <a href="https://openreview.net/forum?id=qQb1JLrwol">
+          A Useful Paper</a> <br/> <em>Ada Lovelace, Alan Turing</em></p>"""
+
+        papers = COLMScraper._parse_accepted_list(html)
+
+        self.assertEqual(len(papers), 1)
+        self.assertEqual(papers[0]["id"], "qQb1JLrwol")
+        self.assertEqual(papers[0]["authors"], ["Ada Lovelace", "Alan Turing"])
+        self.assertEqual(papers[0]["source_ids"], {"openreview": "qQb1JLrwol"})
+        self.assertEqual(papers[0]["publication_status"], "provisional")
+
+    def test_colm_openreview_notes_are_archival(self):
+        scraper = COLMScraper()
+        note = {"id": "abc", "content": {
+            "title": {"value": "A Useful Paper"},
+            "authors": {"value": ["Ada Lovelace"]},
+            "abstract": {"value": "Useful abstract."},
+            "pdf": {"value": "/pdf/abc.pdf"},
+            "venueid": {"value": "colmweb.org/COLM/2025/Conference"}}}
+
+        with patch.object(scraper._openreview, "get_notes",
+                          return_value=[note]) as get_notes:
+            urls = scraper.get_paper_urls(2025)
+
+        get_notes.assert_called_once_with(
+            "colmweb.org/COLM/2025/Conference/-/Submission",
+            "colmweb.org/COLM/2025/Conference")
+        paper = scraper.parse_paper(urls[0])
+        self.assertEqual(paper["publication_status"], "archival")
+        self.assertEqual(paper["pdf_url"], "https://openreview.net/pdf/abc.pdf")
+
+    def test_new_venues_have_bibtex_templates(self):
+        for conf in ("tacl", "eacl", "coling", "colm", "corl", "aamas", "ecai"):
+            paper = {"id": "x", "title": "A Useful Paper",
+                     "authors": ["Ada Lovelace"], "year": 2025, "conference": conf}
+            assign_bibtex([paper])
+            self.assertIn("bibtex", paper, conf)
+        self.assertTrue(paper["bibtex"].startswith("@inproceedings{"))
+
+
 class MonitorTests(unittest.TestCase):
     def test_registry_is_valid(self):
         entries = load_registry(
@@ -848,6 +1101,9 @@ class MonitorTests(unittest.TestCase):
                 ("uai", 2026), ("cvpr", 2026), ("iccv", 2027),
                 ("eccv", 2026), ("aaai", 2026), ("jmlr", 2026),
                 ("acl", 2026), ("emnlp", 2026), ("naacl", 2027),
+                ("tacl", 2026), ("eacl", 2026), ("coling", 2026),
+                ("colm", 2026), ("corl", 2026), ("aamas", 2026),
+                ("ecai", 2026),
             })
 
     def test_official_html_soup_contains_isolates_year(self):

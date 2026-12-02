@@ -33,7 +33,9 @@ regardless of source, and keeps `postprocessing/rebuild_bibtex.py` able to
 regenerate the whole corpus deterministically.
 
 Scrapers for venues whose source page publishes its own citation record
-(ACL Anthology, PMLR, CVF, JMLR, IJCAI, NeurIPS, AAAI, and ECCV via CrossRef)
+(ACL Anthology incl. TACL/EACL/COLING, PMLR incl. CoRL, CVF, JMLR, IJCAI,
+NeurIPS, AAAI, ECCV via CrossRef, ECAI via IOS Press citation metadata, and
+AAMAS from the IFAAMAS contents page)
 parse that record and attach it as `bibtex_extra` — a dict of fields such as
 `pages`, `doi`, `editor`, `volume`, `number`, `series`, `month`, `address`,
 `note`, `isbn`, plus optional `booktitle`/`organization` overrides used when

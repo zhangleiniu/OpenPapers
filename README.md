@@ -69,8 +69,10 @@ partially included where available.
 refreshes the marker-delimited list above; don't hand-edit it).
 
 > [!WARNING]
-> **KDD**, **TPAMI**, and **ICDM** are not supported — their full metadata or
-> PDFs require a subscription or institutional access.
+> **KDD**, **SIGIR**, **TPAMI**, and **ICDM** are not supported. KDD and
+> SIGIR's official proceedings are in the ACM Digital Library, which became
+> open access in 2026 but answers scripted requests with a bot challenge;
+> TPAMI and ICDM require a subscription or institutional access.
 
 Retains archival main-program content (including configured long, short, and
 industry tracks); excludes workshops, demos, tutorials, and other secondary
@@ -145,12 +147,12 @@ SCRAPER_DATA_ROOT=./data
 # Log file path (default: scraper.log in project root)
 SCRAPER_LOG_FILE=scraper.log
 
-# Required for AAAI, ACL, EMNLP, NAACL, and IJCAI scrapers (LLM track filtering)
+# Required for AAAI, ACL, EMNLP, NAACL, EACL, COLING, and IJCAI scrapers (LLM track filtering)
 GCP_PROJECT_ID=your-project-id
 GCP_LOCATION=us-central1
 GEMINI_MODEL=gemini-2.5-flash
 
-# Required for authenticated OpenReview API access and protected PDFs
+# Required for authenticated OpenReview API access and protected PDFs (incl. COLM)
 OPENREVIEW_USERNAME=you@example.com
 OPENREVIEW_PASSWORD=your-password
 ```
