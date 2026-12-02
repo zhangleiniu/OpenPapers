@@ -3,23 +3,30 @@
 HTML structure of ijcai.org (verified):
 
   Proceedings page: https://www.ijcai.org/proceedings/{year}/
-    <div class="section_title">
-      <h3>Track Name</h3>
-    </div>
     <div class="section">
-      <h3>Track Name</h3>
-      <div class="details">
-        <a href="...">...</a>
-        <a href="/proceedings/{year}/{id}">Paper Title</a>
+      <div class="section_title"><h3>Track Name</h3></div>
+      <div class="subsection">
+        <div class="paper_wrapper paper-row">
+          <a class="title" href="/proceedings/{year}/{id}">Paper Title</a>
+          <div class="authors">...</div>
+          <div class="details">Pages 3-11</div>
+        </div>
       </div>
     </div>
 
   Paper page: https://www.ijcai.org/proceedings/{year}/{id}
-    <h1>...</h1>                    ← first h1 is site header
-    <h1>Paper Title</h1>            ← second h1 is the title
-    <h2>Author1, Author2</h2>
-    <div class="col-md-12">Abstract text...</div>
-    <a class="button btn-lg btn-download" href="...pdf">Download PDF</a>
+    <h1 class="article__title">Paper Title</h1>
+    <p class="article__authors">
+      <span title="Affiliation"><a href="...">Author One</a></span>, ...
+    </p>
+    <a class="action action--pdf" href="/proceedings/{year}/0001.pdf">
+    <a class="action action--bib" href="/proceedings/{year}/bibtex/{id}">
+    <div class="article__abstract">
+      <p class="eyebrow">Abstract</p>
+      <p>Abstract text...</p>
+    </div>
+    The page also embeds the paper's full text, so its other <h1>/<h2> tags
+    are section headings, not the title or authors.
 
 Track filtering:
   IJCAI proceedings contain many tracks (main track, workshops, special
@@ -126,10 +133,8 @@ class IJCAIScraper(BaseScraper):
             track_name = h3.get_text(strip=True).lower()
             if track_name not in relevant_tracks:
                 continue
-            for div in section.find_all('div', class_='details'):
-                a_tags = div.find_all('a', href=True)
-                if len(a_tags) >= 2:
-                    paper_urls.append(urljoin(self.base_url, a_tags[1]['href']))
+            for a_tag in section.select('div.paper_wrapper a.title[href]'):
+                paper_urls.append(urljoin(self.base_url, a_tag['href']))
 
         logger.info(f"Found {len(paper_urls)} papers for IJCAI {year}")
         return paper_urls
@@ -359,38 +364,40 @@ class IJCAIScraper(BaseScraper):
     # ------------------------------------------------------------------
 
     def _extract_title(self, soup: BeautifulSoup) -> str:
-        h1_tags = soup.find_all('h1')
-        if len(h1_tags) >= 2:
-            return h1_tags[1].get_text(strip=True)
-        return ""
+        h1 = soup.find('h1', class_='article__title')
+        return h1.get_text(' ', strip=True) if h1 else ""
 
     def _extract_authors(self, soup: BeautifulSoup) -> List[str]:
-        h2 = soup.find('h2')
-        if h2:
-            raw = h2.get_text(strip=True)
-            return [a.strip() for a in raw.split(',') if a.strip()]
-        return []
+        container = soup.find('p', class_='article__authors')
+        if not container:
+            return []
+        # One element per author: <span title="Affiliation"><a>Name</a></span>,
+        # or a bare <a> when no affiliation is recorded. Commas are separators.
+        entries = container.find_all(['span', 'a'], recursive=False)
+        names = [entry.get_text(' ', strip=True) for entry in entries]
+        return [name for name in names if name]
 
     def _extract_abstract(self, soup: BeautifulSoup) -> str:
-        div = soup.find('div', class_='col-md-12')
-        return div.get_text(strip=True) if div else ""
+        div = soup.find('div', class_='article__abstract')
+        if not div:
+            return ""
+        paragraphs = [p.get_text(' ', strip=True) for p in div.find_all('p')
+                      if 'eyebrow' not in (p.get('class') or [])]
+        return re.sub(r'\s+', ' ', ' '.join(paragraphs)).strip()
 
     def _extract_paper_id(self, url: str) -> str:
         match = re.search(r'/proceedings/(\d{4})/(\d+)', url)
         return f"{match.group(1)}-{match.group(2)}" if match else ""
 
     def _extract_pdf_url(self, soup: BeautifulSoup, page_url: str) -> str:
-        a_tag = soup.find('a', href=True, class_="button btn-lg btn-download")
-        return a_tag['href'] if a_tag else ""
+        a_tag = soup.select_one('a.action--pdf[href]')
+        return urljoin(page_url, a_tag['href']) if a_tag else ""
 
     def _fetch_bibtex_extra(self, soup: BeautifulSoup, page_url: str) -> Dict[str, str]:
         """Fetch ijcai.org's own BibTeX export (linked as the "BibTeX"
         download button) for editor/pages/doi/note fields our generic
         template doesn't have. One extra request per paper."""
-        bib_link = next(
-            (a for a in soup.find_all('a', href=True, class_="button btn-lg btn-download")
-             if 'bibtex' in a.get_text(strip=True).lower()),
-            None)
+        bib_link = soup.select_one('a.action--bib[href]')
         if not bib_link:
             return {}
         bib_url = urljoin(page_url, bib_link['href'])

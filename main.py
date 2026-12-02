@@ -30,6 +30,13 @@ from scrapers.emnlp import EMNLPScraper
 from scrapers.naacl import NAACLScraper
 from scrapers.iccv import ICCVScraper
 from scrapers.eccv import ECCVScraper
+from scrapers.tacl import TACLScraper
+from scrapers.eacl import EACLScraper
+from scrapers.coling import COLINGScraper
+from scrapers.colm import COLMScraper
+from scrapers.corl import CoRLScraper
+from scrapers.aamas import AAMASScraper
+from scrapers.ecai import ECAIScraper
 from config import DATA_ROOT, LOG_FILE
 from utils import assign_bibtex, save_papers
 
@@ -61,6 +68,13 @@ SCRAPERS = {
     'emnlp':   EMNLPScraper,
     'naacl':   NAACLScraper,
     'ijcai':   IJCAIScraper,
+    'tacl':    TACLScraper,
+    'eacl':    EACLScraper,
+    'coling':  COLINGScraper,
+    'colm':    COLMScraper,
+    'corl':    CoRLScraper,
+    'aamas':   AAMASScraper,
+    'ecai':    ECAIScraper,
 }
 
 

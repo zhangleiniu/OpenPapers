@@ -323,7 +323,7 @@ class AgentDashboardTests(unittest.TestCase):
     def test_model_gives_every_venue_cycle_columns(self):
         model = self._model()
 
-        self.assertEqual(model["venue_count"], 15)
+        self.assertEqual(model["venue_count"], 22)
         venues = {venue["venue_id"]: venue for venue in model["venues"]}
         icml = venues["icml"]
         self.assertEqual(icml["current_target"]["next_attempt_at"],

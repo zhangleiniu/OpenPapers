@@ -1,7 +1,8 @@
 """Shared base class for conferences hosted on ACL Anthology.
 
-Covers ACL, EMNLP, and NAACL, which all share the same site structure
-(aclanthology.org) and the same LLM-assisted track filtering logic.
+Covers ACL, EMNLP, NAACL, EACL, and COLING, which all share the same site
+structure (aclanthology.org) and the same LLM-assisted track filtering logic.
+TACL reuses the paper-page parsing but not the track filtering.
 
 Subclasses only need to declare their conference key via super().__init__():
 
@@ -47,7 +48,7 @@ Schema:
 
 
 class ACLAnthologyScraper(BaseScraper):
-    """Shared scraper for ACL Anthology conferences (ACL, EMNLP, NAACL)."""
+    """Shared scraper for ACL Anthology conferences (ACL, EMNLP, NAACL, EACL, COLING)."""
 
     BASE_URL = "https://aclanthology.org"
     REQUEST_DELAY = 0.15
@@ -56,7 +57,9 @@ class ACLAnthologyScraper(BaseScraper):
     def __init__(self, conference: str):
         super().__init__(conference)
         self._cache_path = CACHE_DIR / f"{conference}_tracks.json"
-        self.model = create_gemini_model(_SYSTEM_PROMPT)
+        # Created on first use: cached years never need Vertex AI.
+        self.model = None
+        self._model_initialized = False
 
     # ------------------------------------------------------------------
     # Public interface
@@ -211,6 +214,9 @@ class ACLAnthologyScraper(BaseScraper):
 
     def _auto_label(self, year: int, track_names: list) -> Optional[dict]:
         """Call Gemini to label tracks. Returns dict or None on failure."""
+        if not self._model_initialized:
+            self.model = create_gemini_model(_SYSTEM_PROMPT)
+            self._model_initialized = True
         if not self.model:
             logger.error("Gemini model not initialized. Skipping API call.")
             return None
