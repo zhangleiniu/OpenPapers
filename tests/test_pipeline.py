@@ -1031,6 +1031,9 @@ class MonitorTests(unittest.TestCase):
                 ("uai", 2026), ("cvpr", 2026), ("iccv", 2027),
                 ("eccv", 2026), ("aaai", 2026), ("jmlr", 2026),
                 ("acl", 2026), ("emnlp", 2026), ("naacl", 2027),
+                ("tacl", 2026), ("eacl", 2026), ("coling", 2026),
+                ("colm", 2026), ("corl", 2026), ("aamas", 2026),
+                ("ecai", 2026),
             })
 
     def test_official_html_soup_contains_isolates_year(self):

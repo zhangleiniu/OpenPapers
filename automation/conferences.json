@@ -198,6 +198,91 @@
           "optional_until_available": true
         }
       ]
+    },
+    {
+      "venue": "tacl",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "official_html",
+          "url": "https://aclanthology.org/events/tacl-2026/",
+          "item_selector": "strong a.align-middle[href]",
+          "minimum_count": 50
+        }
+      ]
+    },
+    {
+      "venue": "eacl",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "official_html",
+          "url": "https://aclanthology.org/events/eacl-2026/",
+          "item_selector": "strong a.align-middle[href]",
+          "minimum_count": 100
+        }
+      ]
+    },
+    {
+      "venue": "coling",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "official_html",
+          "url": "https://aclanthology.org/events/coling-2026/",
+          "item_selector": "strong a.align-middle[href]",
+          "minimum_count": 100,
+          "optional_until_available": true
+        }
+      ]
+    },
+    {
+      "venue": "colm",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "openreview_api",
+          "invitation": "colmweb.org/COLM/2026/Conference/-/Submission",
+          "venue_id": "colmweb.org/COLM/2026/Conference",
+          "minimum_count": 400
+        }
+      ]
+    },
+    {
+      "venue": "corl",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "pmlr_volume",
+          "url": "https://proceedings.mlr.press/",
+          "label": "CoRL 2026"
+        }
+      ]
+    },
+    {
+      "venue": "aamas",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "official_html",
+          "url": "https://www.ifaamas.org/Proceedings/aamas2026/forms/contents.htm",
+          "item_selector": "a[href$='.pdf']",
+          "minimum_count": 200
+        }
+      ]
+    },
+    {
+      "venue": "ecai",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "official_html",
+          "url": "https://ebooks.iospress.nl/bookseries/frontiers-in-artificial-intelligence-and-applications",
+          "item_selector": "a:-soup-contains(\"ECAI 2026\")",
+          "minimum_count": 1,
+          "optional_until_available": true
+        }
+      ]
     }
   ]
 }

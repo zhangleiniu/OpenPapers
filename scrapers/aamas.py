@@ -176,12 +176,13 @@ class AAMASScraper(BaseScraper):
         for tag in fragment.find_all('a', href=True):
             if tag['href'] == title_link['href']:
                 tag.decompose()
-        # Authors are separated by <br>; source line wraps are not separators.
+        # Authors are separated by <br>; source line wraps are not separators,
+        # so mark each <br> with U+2028 (LINE SEPARATOR) and split on that.
         for br in fragment.find_all('br'):
-            br.replace_with(' ')
+            br.replace_with('\u2028')
         text = _PAGE_RE.sub('', fragment.get_text(' ').replace('\xa0', ' '))
         authors = []
-        for line in text.split(' '):
+        for line in text.split('\u2028'):
             for name in line.split(','):
                 name = re.sub(r'\s+', ' ', name).strip(' ;')
                 if name:

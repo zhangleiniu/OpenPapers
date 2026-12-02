@@ -42,13 +42,6 @@ partially included where available.
 - [License](#license)
 - [Limitations](#limitations)
 
-
-> 📌 **Note:** We are making significant changes to this repository to fully
-> automate the pipeline from downloading papers and metadata through to data
-> processing. However, in the meantime, users can still download papers and metadata
-> manually using the commands outlined below.
-
-
 ---
 
 ## Supported Conferences
