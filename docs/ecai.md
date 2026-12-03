@@ -19,7 +19,8 @@ in `scrapers/ecai.py`.
 ## Track filtering
 
 The listing marks sections with authorless divider entries. Entries in
-sections named front matter, "Frontiers in AI" (keynotes), journal track,
+sections named front matter, "Frontiers in AI" / "Frontiers of Artificial
+Intelligence" (invited keynote papers; the latter is ECAI 2012's name), journal track,
 demo track, PAIS (*Prestigious Applications of Intelligent Systems*, a
 co-located conference), short papers/posters/extended abstracts, doctoral,
 workshops, tutorials, or indexes are excluded, and so is any entry shorter

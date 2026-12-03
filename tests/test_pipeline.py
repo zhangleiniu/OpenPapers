@@ -969,6 +969,9 @@ class NewVenueParserTests(unittest.TestCase):
             item("Too Short", "Grace Hopper", "11 - 12", 4),
             item("Demo Track", "", "13", 5),
             item("A Demo", "Ada Lovelace", "14 - 21", 6),
+            # ECAI 2012 names its invited-paper section this way.
+            item("Frontiers of Artificial Intelligence", "", "22", 7),
+            item("An Invited Paper", "Alan Turing", "23 - 28", 8),
         ]).encode()
 
         papers = ECAIScraper._select_main_track(ECAIScraper._parse_listing(html))

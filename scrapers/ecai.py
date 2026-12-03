@@ -66,7 +66,8 @@ _VOLUMES = {
 }
 
 _EXCLUDED_SECTION_RE = re.compile(
-    r'front\s+matter|author\s+index|subject\s+index|frontiers\s+in\s+ai|'
+    r'front\s+matter|author\s+index|subject\s+index|'
+    r'frontiers\s+(in|of)\s+(ai|artificial\s+intelligence)|'
     r'keynote|invited|journal\s+track|demo|prestigious\s+applications|\bpais\b|'
     r'short\s+paper|poster|extended\s+abstract|doctoral|workshop|tutorial',
     re.IGNORECASE,
