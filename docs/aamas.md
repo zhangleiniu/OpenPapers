@@ -30,4 +30,11 @@ per-session full-paper sections of older years.
 
 - Abstracts require the GROBID/Nougat fallback, so use
   `--completeness-level announced` for an initial `--require-complete` run.
+  In the canonical corpus they were filled with GROBID on 2026-12-03
+  (`abstract_source: grobid`); a trailing ACM "CCS Concepts …" block that
+  GROBID included in 42 of them was removed.
 - The last paper in the proceedings gets a single start page.
+- PDFs missing at the source (the official contents page links them, the
+  server answers 404; checked 2026-12-03): 2019 `p1207`, `p1216`, `p1261`,
+  `p1270`; 2023 `p58`. Their metadata is kept with no `pdf_path`; a rerun
+  retries them.

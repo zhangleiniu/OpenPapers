@@ -33,3 +33,9 @@ See the generated [coverage and quality report](../statistics.md).
 | `bibtex_extra` | booktitle/editor/volume/series/month/pages/organization from PMLR's citation block (no extra request) |
 
 All records are `publication_status: archival`, `metadata_source: pmlr`.
+
+## Known issues
+
+- The PMLR volume page for CoRL 2023 (v229) lists `gieselmann23a` and
+  `rana23a` twice; the scraper de-duplicates links, so the year has 199
+  papers, not the 201 entries on the page.
