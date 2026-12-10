@@ -125,6 +125,7 @@ class UAIScraper(BaseScraper):
             'authors':  authors,
             'abstract': abstract,
             'pdf_url':  pdf_url,
+            'publication_status': 'archival',
         }
         extra = self._extract_bibtex_extra(soup)
         if extra:
@@ -231,6 +232,7 @@ class UAIScraper(BaseScraper):
                 'year':       year,
                 'conference': 'UAI',
                 'url':        paper_url or page_url,
+                'publication_status': 'archival',
             }
         except Exception as e:
             logger.error(f"Error extracting paper from row: {e}")

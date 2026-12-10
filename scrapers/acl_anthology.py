@@ -124,6 +124,7 @@ class ACLAnthologyScraper(BaseScraper):
                 'authors':  self._extract_authors(soup),
                 'abstract': self._extract_abstract(soup),
                 'pdf_url':  self._extract_pdf_url(soup),
+                'publication_status': 'archival',
             }
             extra = self._extract_bibtex_extra(soup)
             if extra:

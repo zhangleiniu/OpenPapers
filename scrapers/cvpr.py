@@ -114,6 +114,7 @@ class CVPRScraper(BaseScraper):
                 'authors':  authors,
                 'abstract': abstract,
                 'pdf_url':  pdf_url,
+                'publication_status': 'archival',
             }
             extra = self._extract_bibtex_extra(soup)
             if extra:

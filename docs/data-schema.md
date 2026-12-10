@@ -60,6 +60,11 @@ Early sources use these lifecycle fields:
 The stable `id` does not change when a provisional record is reconciled with
 formal proceedings. The archival identifier is added to `source_ids`, while
 non-empty archival metadata takes precedence over the provisional version.
+Only an incoming `archival` record replaces a provisional one (and its PDF),
+so every scraper that reads a venue's proceedings tags its records
+`archival`; so do ICLR and COLM, whose OpenReview release is the final
+publication. Records scraped before this tagging (before 2026-12-10 for most
+venues) have no `publication_status` and are treated as final.
 
 An accepted paper is retained even when no PDF can be found. PDF fallback order
 is official proceedings, another authoritative author/institutional source, then

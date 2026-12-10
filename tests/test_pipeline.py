@@ -11,8 +11,14 @@ from bs4 import BeautifulSoup
 
 import main
 from automation.monitor import Monitor, StateStore, load_registry, save_snapshot
+from scrapers.aaai import AAAIScraper
 from scrapers.acl_anthology import ACLAnthologyScraper
 from scrapers.base import BaseScraper
+from scrapers.colt import COLTScraper
+from scrapers.cvpr import CVPRScraper
+from scrapers.iccv import ICCVScraper
+from scrapers.iclr import ICLRScraper
+from scrapers.jmlr import JMLRScraper
 from scrapers.eccv import ECCVScraper
 from scrapers.icml import ICMLScraper
 from scrapers.neurips import NeurIPSScraper
@@ -399,6 +405,72 @@ class SourceLifecycleTests(unittest.TestCase):
 
         self.assertEqual(paper["publication_status"], "archival")
         self.assertEqual(paper["source_ids"], {"nips_proceedings": "abc"})
+
+    def test_proceedings_scrapers_tag_records_archival(self):
+        # Every scraper whose source is the venue's proceedings must say so:
+        # BaseScraper._merge_record only lets an "archival" record replace a
+        # provisional (pre-proceedings) one and its PDF.
+        def make(cls, *args):
+            with patch("scrapers.aaai.create_gemini_model", return_value=None), \
+                    patch("scrapers.acl_anthology.create_gemini_model",
+                          return_value=None):
+                return cls(*args)
+
+        cases = [
+            (make(AAAIScraper),
+             "https://ojs.aaai.org/index.php/AAAI/article/view/1"),
+            (make(ACLAnthologyScraper, "acl"),
+             "https://aclanthology.org/2025.acl-long.1/"),
+            (make(TACLScraper), "https://aclanthology.org/2026.tacl-1.1/"),
+            (make(COLTScraper), "https://proceedings.mlr.press/v291/doe25a.html"),
+            (make(CVPRScraper),
+             "https://openaccess.thecvf.com/content/CVPR2025/html/"
+             "Doe_A_Paper_CVPR_2025_paper.html"),
+            (make(ICCVScraper),
+             "https://openaccess.thecvf.com/content/ICCV2025/html/"
+             "Doe_A_Paper_ICCV_2025_paper.html"),
+            (make(JMLRScraper), "https://www.jmlr.org/papers/v26/24-0001.html"),
+            (make(UAIScraper), "https://proceedings.mlr.press/v286/doe25a.html"),
+        ]
+        for scraper, url in cases:
+            with self.subTest(scraper=type(scraper).__name__), \
+                    patch.object(scraper.session, "get",
+                                 return_value=Mock(content=b"<html></html>")), \
+                    patch.object(type(scraper), "_extract_title",
+                                 return_value="A Useful Paper"):
+                for helper in ("_extract_bibtex_extra", "_fetch_bibtex_extra"):
+                    if hasattr(scraper, helper):
+                        patch.object(scraper, helper, return_value={}).start()
+                try:
+                    paper = scraper.parse_paper(url)
+                finally:
+                    patch.stopall()
+                self.assertEqual(paper["publication_status"], "archival")
+
+    def test_uai_legacy_auai_records_are_archival(self):
+        html = '''<table><tr><td><a href='http://auai.org/uai2017/proceedings/papers/65.pdf'>pdf</a></td>
+                 <td><h5>ID: 65</h5><h4>A Fast Eigensolver</h4>Ada Lovelace</td></tr></table>'''
+        [paper] = UAIScraper()._legacy_extract_all_papers(
+            BeautifulSoup(html, "html.parser"), 2017, "https://www.auai.org/listing")
+        self.assertEqual(paper["publication_status"], "archival")
+
+    def test_iclr_records_are_archival_including_cached_ones(self):
+        # ICLR's OpenReview release is its final publication; there are no
+        # later proceedings to upgrade to.
+        with patch.object(ICLRScraper, "_login_openreview", return_value=None):
+            scraper = ICLRScraper()
+        note = {"id": "abc", "content": {
+            "title": {"value": "A Useful Paper"},
+            "authors": {"value": ["Ada Lovelace"]},
+            "venue": {"value": "ICLR 2025 Poster"},
+        }}
+        url = "https://openreview.net/forum?id=abc"
+        self.assertEqual(
+            scraper._note_to_paper(note, url)["publication_status"], "archival")
+        # A record from the pre-change disk cache carries no tag.
+        scraper._paper_cache["cached"] = {"id": "cached", "title": "Old"}
+        paper = scraper.parse_paper("https://openreview.net/forum?id=cached")
+        self.assertEqual(paper["publication_status"], "archival")
 
     def test_openreview_client_requests_json(self):
         session = Mock()

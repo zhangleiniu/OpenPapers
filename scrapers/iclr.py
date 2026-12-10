@@ -214,7 +214,18 @@ class ICLRScraper(BaseScraper):
         return urls
 
     def parse_paper(self, url: str) -> Optional[Dict]:
-        """Parse a single ICLR paper by URL."""
+        """Parse a single ICLR paper by URL.
+
+        ICLR's OpenReview release (arXiv for 2013-2016) is its final
+        publication; there are no later proceedings, so every record is
+        archival, including those read back from the pre-tagging disk cache.
+        """
+        paper = self._parse_paper_any(url)
+        if paper is not None:
+            paper["publication_status"] = "archival"
+        return paper
+
+    def _parse_paper_any(self, url: str) -> Optional[Dict]:
         # 2015-2016: arXiv URL
         if "arxiv.org" in url:
             return self._parse_paper_archive(url)
@@ -850,6 +861,7 @@ class ICLRScraper(BaseScraper):
             "keywords":       self._val(content.get("keywords", [])),
             "pdf_url":        f"https://openreview.net/pdf?id={paper_id}",
             "openreview_url": url,
+            "publication_status": "archival",
         }
         status = self._status_from_venue(venue)
         if status:
