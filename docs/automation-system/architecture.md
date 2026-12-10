@@ -135,7 +135,9 @@ in odd years and ECCV in even years — the cohort no longer schedules a
 Codex run against a year in which one of these conferences does not occur.
 NAACL has no reliable calendar formula (see `docs/naacl.md`) and stays
 outside the cohort allowlist entirely, the same treatment JMLR receives for
-the same underlying reason. Unlike JMLR, NAACL is a discrete annual-lifecycle
+the same underlying reason; COLING, EACL, and ECAI (irregular editions, and
+ECAI is periodically held jointly with IJCAI) are treated the same way.
+Unlike JMLR, NAACL is a discrete annual-lifecycle
 venue that does eventually get a real, independently confirmable next
 edition — `agent_targets.v1.json` may additionally carry a small
 `extra_targets` list (schema version 3) of manually curated
@@ -170,7 +172,11 @@ forward or require intervention; they must not create a tight retry loop.
   deterministic HTML/PDF verification layer between discovery and the agent.
 - **The agent runs in an isolated worktree/branch.** It has no write path to
   the primary checkout, `main`, or a remote and no code path commits, pushes,
-  merges, or deploys. A maintainer reviews and commits manually.
+  merges, or deploys. A maintainer reviews and commits manually. The
+  confinement is the Codex `workspace-write` sandbox, not file ownership: the
+  maintainer's checkout is group-writable for the service role (decided
+  2026-12-10) so that the operator-run `promote-run` can land a run's code
+  files, which it leaves group-writable in turn.
 - **Installed source and managed runs are siblings.** The validated read-only
   `agent-source` may share an external-volume parent with `agent-runs`, but the
   execution root may not equal or sit inside the source and the source may not

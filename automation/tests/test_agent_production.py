@@ -197,7 +197,7 @@ class AgentProductionTests(unittest.TestCase):
             {(venue_id, 2026) for venue_id in cohort_venue_ids - {"iccv"}}
             | extra_targets,
         )
-        self.assertEqual(len(tracked), 13)
+        self.assertEqual(len(tracked), 19)
         self.assertNotIn("jmlr", {item.venue_id for item in tracked})
         self.assertNotIn("iccv", {item.venue_id for item in tracked})
         self.assertIn(("naacl", 2027), {(item.venue_id, item.year) for item in tracked})
@@ -276,26 +276,30 @@ class AgentProductionTests(unittest.TestCase):
         # in both. The manually confirmed (naacl, 2027) extra target is
         # unconditional — present regardless of "today" or the rollover
         # window, since it isn't governed by the calendar formula at all.
-        self.assertEqual(len(before), 13)
+        self.assertEqual(len(before), 19)
         self.assertEqual({item.year for item in before} - {2027}, {2026})
         self.assertNotIn("iccv", {item.venue_id for item in before})
         self.assertIn("eccv", {item.venue_id for item in before})
         self.assertIn(("naacl", 2027), {(i.venue_id, i.year) for i in before})
-        self.assertEqual(len(rollover), 25)
+        self.assertEqual(len(rollover), 34)
         self.assertEqual({item.year for item in rollover}, {2026, 2027})
-        self.assertEqual(len(next_year), 13)
+        self.assertEqual(len(next_year), 19)
         self.assertEqual({item.year for item in next_year}, {2027})
         self.assertIn("iccv", {item.venue_id for item in next_year})
         self.assertNotIn("eccv", {item.venue_id for item in next_year})
         self.assertIn(("naacl", 2027), {(i.venue_id, i.year) for i in next_year})
         # Every cohort-formula venue appears at least once across the
-        # rollover window; NAACL sits outside the cohort by design (it comes
-        # from extra_targets, not the calendar formula) and JMLR never
-        # appears at all (continuous, excluded entirely).
+        # rollover window; NAACL, COLING, EACL and ECAI sit outside the
+        # cohort by design (they come from extra_targets, not the calendar
+        # formula) and JMLR/TACL never appear at all (continuous, excluded
+        # entirely).
         self.assertEqual(
-            {item.venue_id for item in rollover} - {"naacl"}, cohort_venue_ids
+            {item.venue_id for item in rollover}
+            - {"naacl", "coling", "eacl", "ecai"},
+            cohort_venue_ids,
         )
         self.assertNotIn("jmlr", {item.venue_id for item in rollover})
+        self.assertNotIn("tacl", {item.venue_id for item in rollover})
 
     def test_rollover_registers_all_targets_but_attempts_one_date(self):
         payload = dict(
@@ -328,7 +332,7 @@ class AgentProductionTests(unittest.TestCase):
             state, writer=Writer.LOCAL_CONTROL_PLANE, clock=lambda: NOW
         ) as repository:
             schedules = repository.list_event_date_schedules()
-        self.assertEqual(len(schedules), 25)
+        self.assertEqual(len(schedules), 34)
         self.assertEqual(len(provider.calls), 1)
 
     def test_optional_canonical_data_root_must_be_absolute(self):
@@ -732,7 +736,7 @@ class AgentProductionTests(unittest.TestCase):
         self.assertIsNone(successor.last_failure_category)
 
     def test_load_continuous_venue_ids_validates_against_the_catalog(self):
-        self.assertEqual(load_continuous_venue_ids(), frozenset({"jmlr"}))
+        self.assertEqual(load_continuous_venue_ids(), frozenset({"jmlr", "tacl"}))
 
         bad = self.root / "bad_continuous.json"
         for payload in (
@@ -751,7 +755,9 @@ class AgentProductionTests(unittest.TestCase):
         configuration = load_agent_production_configuration(
             self.payload, targets_path=self.targets,
         )
-        self.assertEqual(configuration.continuous_venue_ids, frozenset({"jmlr"}))
+        self.assertEqual(
+            configuration.continuous_venue_ids, frozenset({"jmlr", "tacl"})
+        )
         provider = Provider()
         effect = AgentProductionEffect(
             repository_root=self.repo,

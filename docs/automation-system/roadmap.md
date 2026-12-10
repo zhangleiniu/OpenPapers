@@ -33,7 +33,7 @@ invariants live in [`architecture.md`](./architecture.md); operational
 procedures in `operations.md` (host-local, not published). Points that
 remain decision-relevant:
 
-- **Baseline monitor.** Registered sources cover all 15 catalog venues. A
+- **Baseline monitor.** Registered sources cover all 22 catalog venues. A
   monitor change or a date estimate never authorizes an agent run; the
   scheduling-only hint bridge can advance an existing future check to its
   cooldown boundary, nothing more.
@@ -55,11 +55,11 @@ remain decision-relevant:
   retry window and asks `not_ready` runs for a concrete evidence-based UTC
   retry; null remains valid.
 - **Production composition.** The tracked target policy (schema 3) is an
-  explicit 13-venue allowlist with annual October/January rollover;
+  explicit 16-venue allowlist with annual October/January rollover;
   ICCV/ECCV are scheduled only for years satisfying their
   `interval_years`/`cycle_anchor_year` cadence, and venues with no
   reliable formula enter only through manually confirmed `extra_targets`
-  entries (currently NAACL 2027). Each wake performs at most one missing-
+  entries (currently COLING, EACL, ECAI, and NAACL 2027). Each wake performs at most one missing-
   date lookup or one due agent run. Durable rows for earlier years are
   never deleted or reactivated by the calendar; an already-scraped
   venue/year is closed with `agent_operations mark-completed`.

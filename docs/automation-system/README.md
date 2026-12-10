@@ -101,11 +101,11 @@ tests, not this list.
   terminal run with durable idempotent delivery state.
 - `automation/agent_production.py` +
   `automation/config/agent_targets.v1.json`: the production composition and
-  target policy — a 13-venue annual/periodic cohort (ICCV/ECCV carry
+  target policy — a 16-venue annual/periodic cohort (ICCV/ECCV carry
   `interval_years`/`cycle_anchor_year`) plus manually confirmed
-  `extra_targets`. JMLR is enrolled under recurring non-terminal success
-  semantics (see `automation/config/continuous_targets.v1.json`), installed
-  2026-07-18.
+  `extra_targets`. JMLR (installed 2026-07-18) and TACL are enrolled under
+  recurring non-terminal success semantics (see
+  `automation/config/continuous_targets.v1.json`).
 - `automation/agent_credentials.py`, `automation/agent_canary.py`,
   `automation/agent_activation.py`: private credential layout, three
   separately authorized live canaries, and the read-only

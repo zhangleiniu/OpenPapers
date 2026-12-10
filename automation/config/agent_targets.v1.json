@@ -3,9 +3,12 @@
   "cohort": {
     "venue_ids": [
       "aaai",
+      "aamas",
       "acl",
       "aistats",
+      "colm",
       "colt",
+      "corl",
       "cvpr",
       "eccv",
       "emnlp",
@@ -21,6 +24,18 @@
     "years_ahead_after_rollover": 1
   },
   "extra_targets": [
+    {
+      "venue_id": "coling",
+      "year": 2027
+    },
+    {
+      "venue_id": "eacl",
+      "year": 2027
+    },
+    {
+      "venue_id": "ecai",
+      "year": 2027
+    },
     {
       "venue_id": "naacl",
       "year": 2027

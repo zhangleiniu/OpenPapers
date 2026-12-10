@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "venue_ids": [
-    "jmlr"
+    "jmlr",
+    "tacl"
   ]
 }

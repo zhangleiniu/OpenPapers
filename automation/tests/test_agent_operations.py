@@ -1,6 +1,8 @@
 import hashlib
 import json
+import os
 import shutil
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -567,6 +569,40 @@ class PromoteRunTests(unittest.TestCase):
         self.assertEqual(replay["data"]["metadata"]["action"], "skip")
         self.assertEqual(replay["data"]["pdfs"]["copy"], 0)
         self.assertEqual(replay["code"]["to_copy"], 0)
+
+    def test_apply_leaves_code_group_writable_for_the_maintainer(self):
+        # promote-run runs as the service role, so a replaced file and any
+        # directory it creates belong to that role; group write keeps them
+        # editable by the maintainer, who shares the group.
+        (self.repo / "run.sh").write_text("old\n", encoding="utf-8")
+        (self.repo / "run.sh").chmod(0o755)
+        _git(self.repo, "add", "run.sh")
+        _git(self.repo, "commit", "-q", "-m", "script")
+
+        def write(cwd):
+            _write_scrape_output(cwd, self.VENUE, self.YEAR)
+            (cwd / "run.sh").write_text("new\n", encoding="utf-8")
+            (cwd / "tests" / "fixtures" / "new").mkdir(parents=True)
+            (cwd / "tests" / "fixtures" / "new" / "page.html").write_text(
+                "<p>x</p>\n", encoding="utf-8",
+            )
+
+        run_id, _ = self._run(write)
+        previous_umask = os.umask(0o022)
+        try:
+            self._promote(run_id=run_id, apply=True)
+        finally:
+            os.umask(previous_umask)
+
+        def mode(path):
+            return stat.S_IMODE((self.repo / path).stat().st_mode)
+
+        self.assertEqual((self.repo / "run.sh").read_text(), "new\n")
+        self.assertEqual(mode("run.sh"), 0o775)
+        self.assertEqual(mode("tests/fixtures/new/page.html"), 0o664)
+        self.assertEqual(mode("tests/fixtures/new"), 0o775)
+        self.assertEqual(mode("tests/fixtures"), 0o775)
+        self.assertEqual(mode("tests"), 0o775)
 
     def test_refuses_non_success_disposition(self):
         run_id, _ = self._run(

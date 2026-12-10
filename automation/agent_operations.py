@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import stat
 import subprocess
 import sys
 from collections import Counter
@@ -434,10 +435,31 @@ def _git_show(root: Path, commit: str, path: str) -> bytes | None:
     return completed.stdout if completed.returncode == 0 else None
 
 
+_GROUP_RW = stat.S_IRGRP | stat.S_IWGRP
+
+
 def _atomic_copy(source: Path, destination: Path) -> None:
+    """Replace ``destination`` with ``source``'s bytes, group-writable.
+
+    promote-run runs as the service role, so whatever it creates belongs to
+    that role; group read/write (the maintainer shares the group) keeps the
+    landed files and any directory created for them editable by hand. The
+    existing file's mode (or the source's, for a new file) is otherwise kept.
+    """
+    created: list[Path] = []
+    parent = destination.parent
+    while not parent.exists():
+        created.append(parent)
+        parent = parent.parent
     destination.parent.mkdir(parents=True, exist_ok=True)
+    for directory in created:
+        directory.chmod(stat.S_IMODE(directory.stat().st_mode)
+                        | _GROUP_RW | stat.S_IXGRP)
+    template = destination if destination.exists() else source
+    mode = stat.S_IMODE(template.stat().st_mode) | _GROUP_RW
     tmp = destination.with_suffix(destination.suffix + ".tmp")
     tmp.write_bytes(source.read_bytes())
+    tmp.chmod(mode)
     tmp.replace(destination)
 
 
