@@ -47,7 +47,7 @@ partially included where available.
 ## Supported Conferences
 
 <!-- BEGIN GENERATED COVERAGE -->
-- **NeurIPS** (1987–2025)
+- **NeurIPS** (1987–2025; provisional: 2026)
 - **ICML** (2013–2026)
 - **ICLR** (2013–2026)
 - **AAAI** (2010–2026)
