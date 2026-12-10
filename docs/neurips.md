@@ -44,7 +44,7 @@ See the generated [coverage and quality report](../statistics.md).
 | `pdf_url` | ✓ |
 | `bibtex_extra` | editor/volume/pages/doi/organization fetched from `{hash}-Bibtex.bib` (same filename pattern for every year/track, one extra request) — see [data-schema.md](data-schema.md#bibtex-generation) |
 | `openreview_url` | OpenReview forum URL (OpenReview/papercopilot years only) |
-| `publication_status` | `provisional` (OpenReview/papercopilot) or `archival` (papers.nips.cc); absent on records scraped before 2026-12-10 |
+| `publication_status` | `provisional` (OpenReview/papercopilot) or `archival` (papers.nips.cc); absent on 1987–2024 records (scraped before 2026-12-10, all from papers.nips.cc) |
 
 ## Known issues
 
@@ -62,7 +62,10 @@ See the generated [coverage and quality report](../statistics.md).
   retained with `pdf_downloaded: false` pending a stable full-text copy.
 - **2025**: Collected from the papercopilot JSON, which has no `pdf` field;
   the PDF URL is derived from the `site` field by replacing `/forum?` with
-  `/pdf?`. Its records predate `publication_status` tagging.
+  `/pdf?`. `publication_status` was back-filled on 2026-12-10 by source:
+  5,811 OpenReview records `provisional`, 64 papers.nips.cc records
+  `archival`. Upgrading the provisional records needs a
+  `python main.py neurips 2025` run once the proceedings list the year.
 - **2026 source and scope**: papercopilot's 2026 list changed `site` to
   `neurips.cc/virtual/...` and lists only 6,437 papers, versus 9,003 accepted
   on OpenReview (Conference 7,896; Evaluations & Datasets 970; Position 137,
