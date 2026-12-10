@@ -54,6 +54,12 @@
           "items": {"$ref": "#/$defs/domain"},
           "uniqueItems": true
         },
+        "provisional_domains": {
+          "description": "Hosts of public pre-proceedings releases (OpenReview, accepted-paper mirrors, preprints) the agent may reach to collect a venue before its archival proceedings exist.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/domain"},
+          "uniqueItems": true
+        },
         "lifecycle": {"$ref": "#/$defs/lifecycle"},
         "scraper": {"$ref": "#/$defs/scraper"}
       }

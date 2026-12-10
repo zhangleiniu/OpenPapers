@@ -16,6 +16,11 @@ from automation.control_state import (
     ControlStateRepository,
 )
 from automation.domain import Writer
+from automation.codex_agent import corpus_summary, provisional_already_collected
+from automation.due_policy import (
+    HUMAN_ACTION_LABEL,
+    PROVISIONAL_EXPLANATION_PREFIX,
+)
 from automation.notifications import (
     FailureCategory,
     NotificationIntent,
@@ -68,6 +73,44 @@ def _notification_id(source_ids: tuple[str, ...]) -> str:
 
 
 _MAX_METADATA_BYTES = 512 * 1024 * 1024
+
+# A not_ready run is emailed when it is this many consecutive not_ready
+# results in a row (3, 6, 9, ...) or names a human action; otherwise it is
+# recorded without an email.
+NOT_READY_ESCALATION_EVERY = 3
+_HISTORY_LINES = 6
+_HISTORY_CHARS = 400
+
+
+def consecutive_not_ready(attempts, run_id: str) -> int:
+    """Count consecutive not_ready attempts ending at ``run_id``."""
+    ordered = [attempt for attempt in attempts if attempt.disposition != "active"]
+    index = next(
+        (i for i, attempt in enumerate(ordered) if attempt.run_id == run_id), None
+    )
+    if index is None:
+        return 0
+    count = 0
+    for attempt in reversed(ordered[:index + 1]):
+        if attempt.disposition != "not_ready":
+            break
+        count += 1
+    return count
+
+
+def not_ready_needs_email(attempt, attempts, *, awaiting_archival: bool = False) -> bool:
+    """Whether a not_ready report is sent rather than only recorded.
+
+    While a venue/year only awaits its archival proceedings (papers already
+    collected provisionally), months of not_ready are expected, so only a
+    named human action is sent.
+    """
+    if HUMAN_ACTION_LABEL in (attempt.explanation or ""):
+        return True
+    if awaiting_archival:
+        return False
+    count = consecutive_not_ready(attempts, attempt.run_id)
+    return count > 0 and count % NOT_READY_ESCALATION_EVERY == 0
 
 
 @dataclass(frozen=True)
@@ -159,6 +202,8 @@ def _schedule_line(disposition: str, next_check_at: str | None,
             return "Schedule: completed (no further checks)"
         return f"Schedule: stopped ({schedule_status})"
     label = "Retry at" if disposition == "failed" else "Next check"
+    if disposition == "success":
+        label = "Next check (archival version / new items)"
     return f"{label}: {next_check_at}"
 
 
@@ -185,18 +230,48 @@ def build_agent_run_email(
         changed_lines.append(
             f"- [TRUNCATED {len(artifact.changed_files) - len(changed)} entries]"
         )
+    attempts = repository.list_agent_run_attempts(attempt.venue_id, attempt.year)
+    explanation = attempt.explanation or ""
+    provisional = attempt.disposition == "success" and explanation.startswith(
+        PROVISIONAL_EXPLANATION_PREFIX
+    )
+    action = None
+    if HUMAN_ACTION_LABEL in explanation:
+        explanation, action = explanation.rsplit(" | " + HUMAN_ACTION_LABEL, 1)
     lines = [
         f"OpenPapers agent run report: {attempt.venue_id} {attempt.year} "
-        f"{attempt.disposition}",
-        f"Explanation: {attempt.explanation}",
+        f"{attempt.disposition}" + (" (provisional collection)" if provisional else ""),
     ]
-    subject_suffix = ""
+    if action:
+        lines.append(f"ACTION NEEDED: {action}")
+    lines.append(f"Explanation: {explanation}")
+    subject_suffix = " (provisional)" if provisional else ""
+    if attempt.disposition == "not_ready":
+        streak = consecutive_not_ready(attempts, run_id)
+        subject_suffix = f" x{streak} in a row" if streak > 1 else ""
+        if action:
+            subject_suffix += " - action needed"
+    earlier = [item for item in attempts
+               if item.run_id != run_id and item.disposition != "active"]
+    if earlier:
+        lines.append(
+            f"Earlier checks ({len(earlier)} total, last "
+            f"{min(len(earlier), _HISTORY_LINES)} shown):"
+        )
+        for item in earlier[-_HISTORY_LINES:]:
+            text = " ".join((item.explanation or "").split())
+            if len(text) > _HISTORY_CHARS:
+                text = text[:_HISTORY_CHARS] + "..."
+            lines.append(
+                f"  #{item.attempt_number} {item.started_at[:10]} "
+                f"{item.disposition}: {text}"
+            )
     if attempt.disposition == "success":
         comparison = compare_with_production(
             Path(artifact.worktree_path), canonical_data_root,
             attempt.venue_id, attempt.year,
         )
-        subject_suffix = comparison.subject_suffix
+        subject_suffix += comparison.subject_suffix
         lines.append(comparison.line)
         if comparison.id_warning:
             lines.append(comparison.id_warning)
@@ -259,10 +334,11 @@ def deliver_agent_run_email(
 ) -> AgentRunEmailOutcome:
     """Attempt one pending/retryable report; terminal replays do no I/O.
 
-    A ``not_ready`` disposition ("checked, nothing published yet") never
-    reaches a human inbox: it is the overwhelming majority of runs and
-    carries nothing to review, so it is marked delivered with a sentinel
-    receipt instead of sent.
+    A ``not_ready`` disposition ("checked, nothing published yet") is the
+    majority of runs, so it is marked delivered with a sentinel receipt
+    instead of sent -- unless it names a human action or is the
+    ``NOT_READY_ESCALATION_EVERY``-th consecutive not_ready, which is sent
+    with the run history so a silent wait cannot last indefinitely.
     """
     now = _utc(clock())
     with ControlStateRepository(
@@ -292,7 +368,18 @@ def deliver_agent_run_email(
                     run_id, report.status, False, None,
                     report.last_failure_category, report.receipt_id,
                 )
-            if attempt.disposition == "not_ready":
+            attempts = repository.list_agent_run_attempts(
+                attempt.venue_id, attempt.year
+            )
+            if attempt.disposition == "not_ready" and not not_ready_needs_email(
+                attempt, attempts,
+                awaiting_archival=provisional_already_collected(
+                    attempts,
+                    corpus_summary(
+                        canonical_data_root, attempt.venue_id, attempt.year
+                    ),
+                ),
+            ):
                 report = repository.complete_agent_run_report_delivery(
                     delivery.report_id, delivery.attempt_number,
                     status="delivered", completed_at=_utc(clock()),

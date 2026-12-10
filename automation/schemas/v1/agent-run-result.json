@@ -2,15 +2,26 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "required": ["disposition", "explanation", "suggested_retry_at", "failure_category"],
+  "required": ["disposition", "explanation", "suggested_retry_at", "failure_category", "collected_level", "human_action"],
   "properties": {
     "disposition": {"enum": ["success", "not_ready", "needs_human", "failed"]},
     "explanation": {"type": "string", "minLength": 1, "maxLength": 4000},
     "suggested_retry_at": {
       "type": ["string", "null"],
       "format": "date-time",
-      "description": "For not_ready, an evidence-based UTC retry time inside the prompt's accepted policy window; otherwise null."
+      "description": "For not_ready, or for a provisional success (when to look for the archival version), an evidence-based UTC time inside the prompt's accepted policy window; otherwise null."
     },
-    "failure_category": {"type": ["string", "null"], "minLength": 1, "maxLength": 200}
+    "failure_category": {"type": ["string", "null"], "minLength": 1, "maxLength": 200},
+    "collected_level": {
+      "type": ["string", "null"],
+      "enum": ["provisional", "archival", null],
+      "description": "For success only: provisional when the collected papers are a public pre-proceedings release (OpenReview, virtual site, accepted-paper list), archival when they are the official proceedings. Null for every other disposition."
+    },
+    "human_action": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "A concrete step only the maintainer can take to unblock or finish this venue/year (for example a network domain to allow, a credential to provide, a policy decision); null when nothing is needed."
+    }
   }
 }

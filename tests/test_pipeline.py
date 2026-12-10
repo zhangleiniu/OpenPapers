@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, PropertyMock, patch
 
 from bs4 import BeautifulSoup
 
@@ -15,6 +15,7 @@ from scrapers.acl_anthology import ACLAnthologyScraper
 from scrapers.base import BaseScraper
 from scrapers.eccv import ECCVScraper
 from scrapers.icml import ICMLScraper
+from scrapers.neurips import NeurIPSScraper
 from scrapers.ijcai import IJCAIScraper
 from scrapers.aamas import AAMASScraper
 from scrapers.colm import COLMScraper
@@ -320,6 +321,84 @@ class SourceLifecycleTests(unittest.TestCase):
             paper["pdf_url"],
             "https://openreview.net/pdf/accepted-paper.pdf",
         )
+
+    def test_neurips_without_proceedings_reads_every_openreview_track(self):
+        scraper = NeurIPSScraper()
+        notes_by_venue = {
+            "NeurIPS.cc/2026/Conference": [{
+                "id": "mainPaper", "content": {
+                    "title": {"value": "Main Paper"},
+                    "authors": {"value": ["Ada Lovelace"]},
+                    "abstract": {"value": "Abstract"},
+                    "venueid": {"value": "NeurIPS.cc/2026/Conference"},
+                    "venue": {"value": "NeurIPS 2026 spotlight"},
+                    "pdf": {"value": "/pdf/abc.pdf"},
+                }}],
+            "NeurIPS.cc/2026/Evaluations_and_Datasets_Track": [{
+                "id": "edPaper", "content": {
+                    "title": {"value": "Benchmark Paper"},
+                    "authors": {"value": ["Grace Hopper"]},
+                    "abstract": {"value": "Abstract"},
+                    "venueid": {"value":
+                        "NeurIPS.cc/2026/Evaluations_and_Datasets_Track"},
+                    "pdf": {"value": "/pdf/def.pdf"},
+                }}],
+        }
+
+        def get_notes(invitation, venue_id):
+            self.assertEqual(invitation, f"{venue_id}/-/Submission")
+            return notes_by_venue.get(venue_id, [])
+
+        listing = Mock(content=b"<html></html>")
+        with patch.object(scraper.session, "get", return_value=listing), \
+                patch.object(scraper._openreview, "get_notes",
+                             side_effect=get_notes) as fetched, \
+                patch.object(scraper, "_get_papercopilot_papers") as papercopilot:
+            urls = scraper.get_paper_urls(2026)
+
+        papercopilot.assert_not_called()
+        self.assertEqual(
+            {call.args[1] for call in fetched.call_args_list},
+            {"NeurIPS.cc/2026/Conference",
+             "NeurIPS.cc/2026/Datasets_and_Benchmarks_Track",
+             "NeurIPS.cc/2026/Evaluations_and_Datasets_Track",
+             "NeurIPS.cc/2026/Position_Paper_Track"})
+        self.assertEqual(urls, [
+            "https://openreview.net/forum?id=mainPaper",
+            "https://openreview.net/forum?id=edPaper"])
+        paper = scraper.parse_paper(urls[0])
+        self.assertEqual(paper["publication_status"], "provisional")
+        self.assertEqual(paper["status"], "Spotlight")
+        self.assertEqual(paper["pdf_url"], "https://openreview.net/pdf/abc.pdf")
+
+    def test_neurips_authenticates_only_openreview_pdf_requests(self):
+        scraper = NeurIPSScraper()
+        with patch.object(OpenReviewClient, "headers",
+                          new_callable=PropertyMock,
+                          return_value={"Authorization": "Bearer t"}):
+            self.assertEqual(
+                scraper.pdf_request_headers(
+                    {"pdf_url": "https://openreview.net/pdf/abc.pdf"}),
+                {"Authorization": "Bearer t"})
+            self.assertEqual(
+                scraper.pdf_request_headers({
+                    "pdf_url": "https://papers.nips.cc/paper_files/paper/2026/"
+                               "file/abc-Paper-Conference.pdf"}),
+                {})
+
+    def test_neurips_proceedings_records_are_archival(self):
+        scraper = NeurIPSScraper()
+        page = Mock(content=(
+            b'<h1 class="paper-title">A Paper</h1>'
+            b'<p class="paper-authors">Ada Lovelace</p>'))
+        url = ("https://papers.nips.cc/paper_files/paper/2026/hash/"
+               "abc-Abstract-Conference.html")
+        with patch.object(scraper.session, "get", return_value=page), \
+                patch.object(scraper, "_fetch_bibtex_extra", return_value={}):
+            paper = scraper.parse_paper(url)
+
+        self.assertEqual(paper["publication_status"], "archival")
+        self.assertEqual(paper["source_ids"], {"nips_proceedings": "abc"})
 
     def test_openreview_client_requests_json(self):
         session = Mock()

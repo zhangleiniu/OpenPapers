@@ -48,12 +48,17 @@ remain decision-relevant:
   failures pause a schedule until explicit recovery.
 - **Agent execution.** The runner is Codex-only (`workspace-write` sandbox,
   ephemeral state, ignored user config, no MCP). Command network is enabled
-  through Codex's proxy only for the claimed venue's cataloged official and
-  archival domains; no wildcard or local/private destination is allowed. It
-  uses a portable
-  four-field result schema. The standing prompt supplies the accepted
-  retry window and asks `not_ready` runs for a concrete evidence-based UTC
-  retry; null remains valid.
+  through Codex's proxy only for the claimed venue's cataloged official,
+  archival, and provisional domains; no wildcard or local/private
+  destination is allowed. It uses a portable six-field result schema
+  (`collected_level` and `human_action` added 2026-12-10; the older
+  four-field form is still parsed). Since 2026-12-10 the standing prompt
+  collects on the first public release (provisional, with PDFs), keeps the
+  schedule open for the archival upgrade, includes the venue/year's earlier
+  attempts, and escalates repeated `not_ready`; see `architecture.md`
+  "Readiness: collect on first public release". It still supplies the
+  accepted retry window and asks `not_ready` runs for a concrete
+  evidence-based UTC retry; null remains valid.
 - **Production composition.** The tracked target policy (schema 3) is an
   explicit 16-venue allowlist with annual October/January rollover;
   ICCV/ECCV are scheduled only for years satisfying their

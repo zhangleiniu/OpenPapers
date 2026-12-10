@@ -2554,6 +2554,17 @@ class ControlStateRepository:
         ).fetchone()
         return None if row is None else self._agent_run_attempt_from_row(row)
 
+    def list_agent_run_attempts(
+        self, venue_id: str, year: int,
+    ) -> tuple[AgentRunAttemptRecord, ...]:
+        """Return one venue/year's attempts, oldest first (read-only)."""
+        rows = self._connection.execute(
+            "SELECT * FROM agent_run_attempt WHERE venue_id = ? AND year = ? "
+            "ORDER BY attempt_number",
+            (venue_id, year),
+        ).fetchall()
+        return tuple(self._agent_run_attempt_from_row(row) for row in rows)
+
     def get_agent_run_report(self, run_id: str) -> AgentRunReportRecord | None:
         row = self._connection.execute(
             "SELECT * FROM agent_run_report WHERE run_id = ?", (run_id,)

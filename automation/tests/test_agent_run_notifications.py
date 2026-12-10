@@ -234,6 +234,108 @@ class AgentRunNotificationTests(unittest.TestCase):
         self.assertEqual(transport.calls, [])
         self.assertEqual(outcome.receipt_id, "suppressed:not_ready")
 
+    def _not_ready_series(self, results):
+        """Run one aistats 2026 attempt per result; deliver each report."""
+        state = self.root / "series.sqlite3"
+        initialize_event_dates(
+            state, (EventDateTarget("aistats", 2026),), Provider(),
+            clock=lambda: NOW,
+        )
+        outcomes = []
+        for index, result in enumerate(results):
+            at = NOW + timedelta(days=15 * index)
+            claim = claim_due_agent_run(state, clock=lambda: at).claim
+            body = {
+                "disposition": "not_ready", "suggested_retry_at": None,
+                "failure_category": None, "collected_level": None,
+                "human_action": None,
+            }
+            body.update(result)
+
+            class FixedInvoker:
+                def invoke(self, invocation):
+                    return CodexProcessResult(0, json.dumps(body), "")
+
+            run_claimed_codex_agent(
+                state, self.repo, self.root / f"series-{index}", claim,
+                clock=lambda: at, invoker=FixedInvoker(),
+            )
+            transport = Transport(TransportReceipt(f"receipt:{index}"))
+            outcome = deliver_agent_run_email(
+                state, claim.run_id, transport, clock=lambda: at
+            )
+            outcomes.append((outcome, transport))
+        return outcomes
+
+    def test_every_third_consecutive_not_ready_is_sent_with_history(self):
+        outcomes = self._not_ready_series([
+            {"explanation": f"Proceedings 404, check {n}."} for n in range(1, 5)
+        ])
+        sent = [bool(transport.calls) for _, transport in outcomes]
+        self.assertEqual(sent, [False, False, True, False])
+        intent = outcomes[2][1].calls[0][0]
+        self.assertIn("not_ready x3 in a row", intent.subject)
+        self.assertIn("Earlier checks (2 total", intent.body)
+        self.assertIn("#1", intent.body)
+        self.assertIn("Proceedings 404, check 2.", intent.body)
+        self.assertEqual(outcomes[3][0].receipt_id, "suppressed:not_ready")
+
+    def test_archival_wait_after_provisional_collection_is_quiet(self):
+        outcomes = self._not_ready_series(
+            [{"disposition": "success", "collected_level": "provisional",
+              "explanation": "Collected 9003 OpenReview papers."}]
+            + [{"explanation": "Proceedings not out yet."}] * 3
+            + [{"explanation": "Proceedings missing.",
+                "human_action": "Confirm the proceedings URL."}]
+        )
+        sent = [bool(transport.calls) for _, transport in outcomes]
+        # The provisional success is reported; the archival wait is not,
+        # except when a human action is named.
+        self.assertEqual(sent, [True, False, False, False, True])
+
+    def test_not_ready_naming_a_human_action_is_sent_immediately(self):
+        (outcome, transport), = self._not_ready_series([{
+            "explanation": "Papers are on OpenReview but its host is blocked.",
+            "human_action": "Allow openreview.net for this venue.",
+        }])
+        self.assertTrue(outcome.attempted)
+        intent = transport.calls[0][0]
+        self.assertIn("action needed", intent.subject)
+        self.assertIn(
+            "ACTION NEEDED: Allow openreview.net for this venue.", intent.body)
+        self.assertIn(
+            "Explanation: Papers are on OpenReview but its host is blocked.",
+            intent.body)
+
+    def test_provisional_success_report_is_labeled(self):
+        state = self.root / "provisional.sqlite3"
+        initialize_event_dates(
+            state, (EventDateTarget("neurips", 2026),), Provider(),
+            clock=lambda: NOW,
+        )
+        claim = claim_due_agent_run(state, clock=lambda: NOW).claim
+
+        class ProvisionalInvoker:
+            def invoke(self, invocation):
+                return CodexProcessResult(0, json.dumps({
+                    "disposition": "success",
+                    "explanation": "9003 OpenReview papers with PDFs.",
+                    "suggested_retry_at": None, "failure_category": None,
+                    "collected_level": "provisional", "human_action": None,
+                }), "")
+
+        run_claimed_codex_agent(
+            state, self.repo, self.root / "provisional-runs", claim,
+            clock=lambda: NOW, invoker=ProvisionalInvoker(),
+        )
+        with ControlStateRepository(
+            state, writer=Writer.LOCAL_CONTROL_PLANE, clock=lambda: NOW
+        ) as repository:
+            intent = build_agent_run_email(repository, claim.run_id)
+        self.assertIn("success (provisional)", intent.subject)
+        self.assertIn("(provisional collection)", intent.body)
+        self.assertIn("Next check (archival version / new items):", intent.body)
+
     def test_transient_failure_retries_and_permanent_failure_is_visible(self):
         transient = Transport(TransportFailure(FailureCategory.TIMEOUT))
         failed = deliver_agent_run_email(

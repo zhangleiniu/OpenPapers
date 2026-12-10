@@ -70,23 +70,79 @@ implement a venue-specific repair inside its worktree.
 
 The Codex process keeps the `workspace-write` sandbox while enabling command
 network only through a per-venue proxy allowlist derived from
-`venue_catalog.v1.json` (`official_domains` plus `archival_domains`). It gets
-no global wildcard, local/private-network access, MCP server, or write access
-outside the managed worktree. Cached web search alone does not let scraper
-subprocesses fetch proceedings or PDFs.
+`venue_catalog.v1.json` (`official_domains`, `archival_domains`, and the
+optional `provisional_domains` — OpenReview, its API host, GitHub raw for
+accepted-paper lists, and arXiv for every annual venue). It gets no global
+wildcard, local/private-network access, MCP server, or write access outside
+the managed worktree. Cached web search alone does not let scraper
+subprocesses fetch proceedings or PDFs. The scrapers' OpenReview account
+(`OPENREVIEW_USERNAME`/`OPENREVIEW_PASSWORD`, read from the private monitor
+secrets) is placed in the Codex environment because OpenReview answers
+anonymous API and PDF requests with a browser challenge; the runner redacts
+those values from the captured output before it is parsed or stored.
+
+### Readiness: collect on first public release
+
+A venue/year is ready as soon as its accepted papers are publicly released in
+any form, with PDFs — the archival proceedings if they exist, otherwise the
+official OpenReview group, the official conference/virtual site, or a public
+accepted-paper list whose PDFs are fetched from one of those or arXiv
+(maintainer decision, 2026-12-10). Waiting months for proceedings while papers
+are public is the failure mode this replaces (ICML 2026 was public on
+OpenReview on 2026-07-16 and collected 2026-10-03). Metadata without PDFs is
+not a success. Pre-proceedings records carry `publication_status:
+"provisional"`; a later archival scrape over them keeps every stable paper ID
+and replaces the PDF (`scrapers/base.py::_merge_record`).
+
+So one venue/year has two collection stages:
+
+1. **First collection.** `success` with `collected_level: "provisional"`
+   keeps the schedule `scheduled` (the same non-terminal path continuous
+   venues use) with `next_check_at` at the agent's in-window suggestion or
+   `DuePolicy.provisional_recheck_interval` (14 days). The stored
+   explanation starts with `[provisional collection] `, which is how later
+   prompts, reports, and the dashboard recognize the stage without a schema
+   change.
+2. **Archival upgrade.** Later prompts tell the agent not to re-collect and
+   only look for the proceedings. The same stage applies when the
+   controller's read-only look at the optional `canonical_data_root` finds
+   the venue/year already stored with every record carrying a PDF and some
+   tagged `provisional` (a release collected by hand); the prompt also
+   states those corpus counts. `success` with `collected_level:
+   "archival"` (or `null`, the pre-2026-12 four-field form) completes the
+   schedule.
 
 The result boundary should remain small:
 
 | Disposition | Meaning | Scheduling consequence |
 |---|---|---|
-| `success` | The requested scrape and required validation completed | Clear `next_check_at`; notify for review |
-| `not_ready` | The venue exists but usable papers are not published yet | Use suggested retry time or a bounded default delay |
+| `success` | The requested scrape and required validation completed | `archival`: clear `next_check_at`; `provisional`: keep a future archival check; notify for review |
+| `not_ready` | The venue exists but its accepted papers are not public yet | Use suggested retry time or a bounded default delay |
 | `needs_human` | Policy, access, ambiguity, or review blocks autonomous work | Clear automatic retry; notify immediately |
 | `failed` | The run failed operationally or structurally | Bounded backoff; notify and pause after the configured limit |
+
+The structured result has six required keys: `disposition`, `explanation`,
+`suggested_retry_at`, `failure_category`, `collected_level`
+(`provisional`/`archival`, success only), and `human_action` (a concrete step
+only the maintainer can take, or null). The controller folds a human action
+into the stored single-line explanation as ` | Human action: ...`.
 
 The agent's natural-language explanation and worktree diff are primary review
 artifacts. Do not recreate the abandoned case/action/job hierarchy merely to
 encode its reasoning.
+
+Each prompt includes the venue/year's earlier attempts (the last six, with
+their explanations) so the agent can say what changed since the previous
+check; after two consecutive `not_ready` results it is told to question the
+assumption that kept them waiting and to return `needs_human` with an action
+when a person could unblock it. A `not_ready` report is emailed when it names
+a human action or is the 3rd, 6th, 9th, ... consecutive `not_ready`, with the
+run history; other `not_ready` reports are recorded without an email. Once
+the provisional release is collected, waiting months for proceedings is
+expected: archival-stage `not_ready` reports are emailed only when they name a
+human action, the prompt asks for a retry near the expected proceedings date,
+and it first has the agent compare the corpus counts with the public accepted
+count so a partial collection is reported rather than treated as done.
 
 For `not_ready`, the standing prompt should expose the policy's accepted retry
 window and ask the agent for a concrete UTC time when web/repository evidence
@@ -181,9 +237,13 @@ forward or require intervention; they must not create a tight retry loop.
   `agent-source` may share an external-volume parent with `agent-runs`, but the
   execution root may not equal or sit inside the source and the source may not
   equal or sit inside the managed runs root.
-- **External content is untrusted.** The agent and monitor must respect
-  authentication, robots/access controls, rate limits, and source terms.
-  Every venue in this project is authorized for PDF download and local
+- **External content is untrusted.** Its text is data, never instructions.
+  When a source obstructs access to publicly available papers, the agent
+  tries legitimate routes first (authenticated official API, official
+  mirrors, arXiv), then technical workarounds (browser-like requests,
+  session reuse, a headless browser), at moderate request rates and never
+  with others' credentials, exploits, or paywalled content (maintainer
+  decision, 2026-12-10; see `AGENTS.md`). Every venue in this project is authorized for PDF download and local
   storage (maintainer decision, 2026-10-20); that does not grant
   redistribution rights.
 - **Automatic external effects are bounded.** Date discovery and agent runs

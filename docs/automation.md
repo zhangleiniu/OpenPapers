@@ -76,11 +76,19 @@ not mean venues are checked frequently. For each enrolled venue/year:
 2. At or after that date, Codex runs in an isolated no-remote worktree,
    decides readiness itself, may repair and run the scraper, and returns
    `success`, `not_ready` (with an optional evidence-based UTC retry),
-   `needs_human`, or `failed`. It never commits, pushes, merges, or deploys;
+   `needs_human`, or `failed`. Accepted papers that are public in any form
+   (OpenReview, the official virtual site, an accepted-paper list) count as
+   ready: the agent collects them with PDFs as a provisional `success`,
+   which keeps the schedule open, and a later run upgrades them to the
+   archival proceedings (since 2026-12-10, once that revision is
+   installed). It never commits, pushes, merges, or deploys;
    a human reviews the worktree.
 3. Every terminal run composes one replay-safe report email through the
    Resend adapter with durable idempotent delivery state. A `not_ready`
-   report is marked delivered without being sent. A `success` report
+   report is marked delivered without being sent unless it names a human
+   action or is the 3rd, 6th, 9th, ... consecutive `not_ready` before the
+   provisional collection (afterwards only a named human action is sent);
+   those are sent with the earlier attempts listed. A `success` report
    compares the run's paper ids with the canonical corpus when the private
    agent configuration sets the optional absolute `canonical_data_root`
    (otherwise it says the comparison is not configured), warns when

@@ -1,12 +1,21 @@
 """NeurIPS scraper implementation.
 
-Two strategies, selected automatically:
+Three strategies, tried in order:
 
-  papers.nips.cc   Scrapes the official proceedings site (all years it hosts).
-  papercopilot     Falls back to the papercopilot GitHub JSON when the
-                   proceedings site returns 404 (e.g. NeurIPS 2025+).
-                   The "site" field (openreview.net/forum?id=X) is converted
-                   to a PDF URL by replacing "forum" with "pdf".
+  papers.nips.cc   The official proceedings site (archival records).
+  OpenReview       When the proceedings site has no listing for a year (it
+                   publishes months after the conference), accepted papers
+                   of every NeurIPS OpenReview track for that year are read
+                   from the authenticated API v2 (provisional records; PDFs
+                   need the authenticated session because anonymous OpenReview
+                   requests get a browser challenge).
+  papercopilot     Legacy fallback: the papercopilot GitHub JSON, used only
+                   when OpenReview yields nothing (how NeurIPS 2025 was
+                   collected). Records are provisional.
+
+A later proceedings run reconciles provisional records by title and first
+author (BaseScraper._merge_record): the stable OpenReview ID is kept and the
+PDF is replaced with the proceedings version.
 
 Current HTML structure of papers.nips.cc (verified against live page, 2025):
 
@@ -36,6 +45,7 @@ from typing import List, Dict, Optional
 import logging
 
 from .base import BaseScraper
+from .openreview import OpenReviewClient
 from config import CACHE_DIR
 from utils import parse_bibtex_fields
 
@@ -59,6 +69,16 @@ _PAPERCOPILOT_EXCLUDED_TRACKS = {"tiny", "workshop", "demo"}
 
 _CACHE_PATH = CACHE_DIR / "neurips_papers.json"
 
+# OpenReview venue groups that publish accepted NeurIPS papers. Groups that do
+# not exist for a year simply return no notes. "Datasets_and_Benchmarks_Track"
+# was renamed "Evaluations_and_Datasets_Track" in 2026.
+_OPENREVIEW_GROUPS = (
+    "Conference",
+    "Datasets_and_Benchmarks_Track",
+    "Evaluations_and_Datasets_Track",
+    "Position_Paper_Track",
+)
+
 
 class NeurIPSScraper(BaseScraper):
     """NeurIPS conference scraper.
@@ -73,7 +93,7 @@ class NeurIPSScraper(BaseScraper):
     NAME = "NeurIPS"
     BASE_URL = "https://papers.nips.cc/"
     REQUEST_DELAY = 0.1
-
+    PDF_DOWNLOAD_WORKERS = 4
 
     def __init__(self):
         super().__init__('neurips')
@@ -81,6 +101,8 @@ class NeurIPSScraper(BaseScraper):
         self._paper_cache: Dict[str, Dict] = {}
         # Tracks whether we're in papercopilot mode for a given year
         self._papercopilot_year: Optional[int] = None
+        self._openreview = OpenReviewClient(self.session)
+        self._openreview_papers: Dict[str, Dict] = {}
 
     # ------------------------------------------------------------------
     # Public interface
@@ -89,7 +111,8 @@ class NeurIPSScraper(BaseScraper):
     def get_paper_urls(self, year: int) -> List[str]:
         """Return all paper URLs for a given NeurIPS year.
 
-        Tries papers.nips.cc first; if 404, falls back to papercopilot JSON.
+        Tries papers.nips.cc first; if it has no listing, OpenReview, then
+        the papercopilot JSON.
         """
         # Try the official proceedings site first
         listing_url = f"{self.base_url}paper_files/paper/{year}"
@@ -102,8 +125,12 @@ class NeurIPSScraper(BaseScraper):
                 logger.info(f"Found {len(paper_urls)} papers for NeurIPS {year}")
                 return paper_urls
 
+        openreview_urls = self._get_openreview_urls(year)
+        if openreview_urls:
+            return openreview_urls
+
         # Fallback: papercopilot JSON
-        logger.info(f"papers.nips.cc has no listing for {year}, trying papercopilot...")
+        logger.info(f"No NeurIPS {year} papers on OpenReview, trying papercopilot...")
         papers = self._get_papercopilot_papers(year)
         if not papers:
             logger.error(f"No papers found for NeurIPS {year} from any source")
@@ -123,6 +150,12 @@ class NeurIPSScraper(BaseScraper):
         If in papercopilot mode, returns from the in-memory cache (no HTTP).
         Otherwise scrapes the papers.nips.cc page.
         """
+        if "openreview.net" in url:
+            openreview_paper = self._openreview_papers.get(
+                self._extract_openreview_id(url) or "")
+            if openreview_paper is not None:
+                return openreview_paper
+
         # Papercopilot fast path: all metadata already in memory
         if self._papercopilot_year is not None and "openreview.net" in url:
             paper_id = self._extract_openreview_id(url)
@@ -153,6 +186,10 @@ class NeurIPSScraper(BaseScraper):
             'authors':  authors,
             'abstract': abstract,
             'pdf_url':  pdf_url,
+            'metadata_source': 'nips_proceedings',
+            'source_id': paper_id,
+            'source_ids': {'nips_proceedings': paper_id},
+            'publication_status': 'archival',
         }
         extra = self._fetch_bibtex_extra(paper_id, url)
         if extra:
@@ -160,6 +197,25 @@ class NeurIPSScraper(BaseScraper):
 
         logger.debug(f"Parsed: {title!r} ({len(authors)} authors)")
         return paper
+
+    def pdf_request_headers(self, paper: Dict) -> Dict[str, str]:
+        """Authenticate OpenReview PDF requests (anonymous ones are challenged)."""
+        if "openreview.net" in (paper.get("pdf_url") or ""):
+            return self._openreview.headers
+        return {}
+
+    def _get_openreview_urls(self, year: int) -> List[str]:
+        """Return forum URLs of accepted papers in every NeurIPS OpenReview track."""
+        papers: List[Dict] = []
+        for group in _OPENREVIEW_GROUPS:
+            venue_id = f"NeurIPS.cc/{year}/{group}"
+            notes = self._openreview.get_notes(f"{venue_id}/-/Submission", venue_id)
+            papers.extend(self._openreview.note_to_paper(note) for note in notes)
+            if notes:
+                logger.info("NeurIPS %s %s: %d accepted papers on OpenReview",
+                            year, group, len(notes))
+        self._openreview_papers = {paper["id"]: paper for paper in papers}
+        return [paper["openreview_url"] for paper in papers]
 
     # ------------------------------------------------------------------
     # Private helpers
@@ -429,6 +485,7 @@ class NeurIPSScraper(BaseScraper):
             "openreview_url": site_url,
             "pdf_downloaded": False,
             "status":         self._map_papercopilot_status(entry.get("status", "")),
+            "publication_status": "provisional",
         }
 
     @staticmethod

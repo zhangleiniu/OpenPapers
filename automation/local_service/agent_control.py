@@ -632,11 +632,18 @@ class InstalledAgentProductionEffect:
         credentials = validate_agent_credential_context(
             internal_root, require_codex_auth=True, require_google_adc=True,
         )
+        # The agent runs the same scrapers as the monitor; OpenReview needs
+        # the monitor's account (anonymous API/PDF requests are challenged).
+        _, monitor_secrets = validate_production_root(internal_root)
         agent = self._live_builder(
             repository_root=agent_source,
             configuration=configuration.agent,
             secrets=secrets,
             credentials=credentials,
+            scraper_environment={
+                "OPENREVIEW_USERNAME": monitor_secrets.openreview_username,
+                "OPENREVIEW_PASSWORD": monitor_secrets.openreview_password,
+            },
         )
         outcome = agent.run(
             state_path=state,

@@ -6,12 +6,16 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from automation.codex_agent import (
+    CodexInvocation,
     CodexProcessResult,
+    SubprocessCodexInvoker,
     _network_arguments,
+    _prompt,
+    corpus_summary,
     parse_codex_result,
     run_claimed_codex_agent,
 )
-from automation.control_state import ControlStateRepository
+from automation.control_state import AgentRunAttemptRecord, ControlStateRepository
 from automation.due_policy import DuePolicy, claim_due_agent_run
 from automation.domain import Writer
 from automation.event_dates import EventDateEstimate, EventDateTarget, initialize_event_dates
@@ -27,10 +31,12 @@ class Provider:
 
 
 class FakeInvoker:
-    def __init__(self, *, timeout=False, malformed=False, inconsistent=False):
+    def __init__(self, *, timeout=False, malformed=False, inconsistent=False,
+                 result=None):
         self.timeout = timeout
         self.malformed = malformed
         self.inconsistent = inconsistent
+        self.result = result
         self.invocation = None
 
     def invoke(self, invocation):
@@ -42,6 +48,8 @@ class FakeInvoker:
             "disposition": "success", "explanation": "fixture success",
             "suggested_retry_at": None, "failure_category": None,
         })
+        if self.result is not None:
+            output = json.dumps(self.result)
         if self.inconsistent:
             output = json.dumps({
                 "disposition": "not_ready", "explanation": "not ready",
@@ -118,7 +126,18 @@ class CodexAgentTests(unittest.TestCase):
         policy = arguments[-1]
         self.assertIn('"learningtheory.org"="allow"', policy)
         self.assertIn('"proceedings.mlr.press"="allow"', policy)
-        self.assertNotIn("openreview.net", policy)
+        # Provisional hosts are part of an annual venue's own scope...
+        self.assertIn('"openreview.net"="allow"', policy)
+        self.assertIn('"api2.openreview.net"="allow"', policy)
+        # ...but another venue's official site never is.
+        self.assertNotIn("icml.cc", policy)
+        self.assertNotIn("neurips.cc", policy)
+        self.assertNotIn('"*"', policy)
+        # A continuous journal declares no provisional hosts.
+        self.assertNotIn("openreview.net", _network_arguments("jmlr")[-1])
+        neurips = _network_arguments("neurips")[-1]
+        self.assertIn('"papers.nips.cc"="allow"', neurips)
+        self.assertIn('"openreview.net"="allow"', neurips)
         with self.assertRaisesRegex(ValueError, "not in the catalog"):
             _network_arguments("unknown")
 
@@ -224,6 +243,204 @@ class CodexAgentTests(unittest.TestCase):
         )
         prompt = invoker.invocation.argv[-1]
         self.assertNotIn("publishes continuously", prompt)
+
+
+    def _result(self, disposition, **fields):
+        body = {
+            "disposition": disposition, "explanation": f"fixture {disposition}",
+            "suggested_retry_at": None, "failure_category": None,
+            "collected_level": None, "human_action": None,
+        }
+        body.update(fields)
+        return body
+
+    def _schedule(self, venue="icml", year=2026):
+        with ControlStateRepository(
+            self.state, writer=Writer.LOCAL_CONTROL_PLANE, clock=lambda: NOW,
+        ) as repository:
+            return repository.get_agent_schedule(venue, year)
+
+    def _attempts(self, venue="icml", year=2026):
+        with ControlStateRepository(
+            self.state, writer=Writer.LOCAL_CONTROL_PLANE, clock=lambda: NOW,
+        ) as repository:
+            return repository.list_agent_run_attempts(venue, year)
+
+    def _run(self, result, *, at, runs):
+        claim = claim_due_agent_run(self.state, clock=lambda: at).claim
+        self.assertIsNotNone(claim)
+        invoker = FakeInvoker(result=result)
+        outcome = run_claimed_codex_agent(
+            self.state, self.repo, self.root / runs, claim,
+            clock=lambda: at, invoker=invoker,
+        )
+        return outcome, invoker.invocation.argv[-1]
+
+    def test_result_contract_validates_level_and_human_action(self):
+        provisional = parse_codex_result(json.dumps(self._result(
+            "success", collected_level="provisional",
+            suggested_retry_at="2026-08-01T00:00:00Z",
+        )))
+        self.assertEqual(provisional.collected_level, "provisional")
+        self.assertIsNotNone(provisional.suggested_retry_at)
+        for invalid in (
+            self._result("not_ready", collected_level="provisional"),
+            self._result("success", collected_level="draft"),
+            self._result("success", collected_level="archival",
+                         suggested_retry_at="2026-08-01T00:00:00Z"),
+            self._result("not_ready", human_action=""),
+            self._result("not_ready", human_action="x" * 1001),
+        ):
+            with self.subTest(invalid=invalid), \
+                    self.assertRaises(ValueError):
+                parse_codex_result(json.dumps(invalid))
+        legacy = parse_codex_result(json.dumps({
+            "disposition": "success", "explanation": "done",
+            "suggested_retry_at": None, "failure_category": None,
+        }))
+        self.assertIsNone(legacy.collected_level)
+        self.assertIsNone(legacy.human_action)
+
+    def test_provisional_success_stays_open_and_next_run_only_seeks_archival(self):
+        outcome = run_claimed_codex_agent(
+            self.state, self.repo, self.root / "runs", self.claim,
+            clock=lambda: NOW,
+            invoker=FakeInvoker(result=self._result(
+                "success", collected_level="provisional",
+                explanation="9003 papers and PDFs from OpenReview",
+            )),
+        )
+        self.assertEqual(outcome.result.collected_level, "provisional")
+        schedule = self._schedule()
+        self.assertEqual(schedule.status, "scheduled")
+        self.assertEqual(schedule.last_disposition, "success")
+        self.assertEqual(
+            schedule.next_check_at, "2026-07-29T14:00:00Z")  # 14-day default
+        first = self._attempts()[0]
+        self.assertTrue(first.explanation.startswith("[provisional collection] "))
+
+        later = NOW + timedelta(days=15)
+        outcome, prompt = self._run(
+            self._result("success", collected_level="archival"),
+            at=later, runs="runs-archival",
+        )
+        self.assertIn("ARCHIVAL UPGRADE", prompt)
+        self.assertNotIn("FIRST COLLECTION", prompt)
+        self.assertIn("#1", prompt)
+        self.assertIn("9003 papers and PDFs from OpenReview", prompt)
+        self.assertEqual(self._schedule().status, "completed")
+
+    def test_first_collection_prompt_collects_any_public_release(self):
+        invoker = FakeInvoker()
+        run_claimed_codex_agent(
+            self.state, self.repo, self.root / "runs", self.claim,
+            clock=lambda: NOW, invoker=invoker,
+        )
+        prompt = invoker.invocation.argv[-1]
+        self.assertIn("FIRST COLLECTION", prompt)
+        self.assertIn("publicly released in ANY form", prompt)
+        self.assertIn("Metadata without\nPDFs is not a success", prompt)
+        self.assertIn("OpenReviewClient", prompt)
+        self.assertIn("docs/icml.md", prompt)
+        self.assertIn("first automated check", prompt)
+        self.assertNotIn("canonical papers", prompt)
+
+    def test_repeated_not_ready_prompt_demands_a_different_route(self):
+        run_claimed_codex_agent(
+            self.state, self.repo, self.root / "runs", self.claim,
+            clock=lambda: NOW,
+            invoker=FakeInvoker(result=self._result(
+                "not_ready", explanation="proceedings 404")),
+        )
+        at = NOW + timedelta(days=4)
+        _, prompt = self._run(
+            self._result("not_ready", explanation="still 404"),
+            at=at, runs="runs-2",
+        )
+        self.assertNotIn("Do not repeat their reasoning", prompt)
+        _, prompt = self._run(
+            self._result("needs_human", human_action="Allow example.org."),
+            at=at + timedelta(days=4), runs="runs-3",
+        )
+        self.assertIn("The last 2 checks all ended not_ready", prompt)
+        self.assertIn("proceedings 404", prompt)
+        self.assertIn("still 404", prompt)
+        latest = self._attempts()[-1]
+        self.assertEqual(latest.disposition, "needs_human")
+        self.assertTrue(latest.explanation.endswith(
+            " | Human action: Allow example.org."))
+        self.assertEqual(self._schedule().status, "needs_human")
+
+    def test_corpus_with_provisional_pdfs_skips_to_archival_stage(self):
+        corpus = self.root / "corpus"
+        metadata = corpus / "metadata" / "icml"
+        metadata.mkdir(parents=True)
+        (metadata / "icml_2026.json").write_text(json.dumps([
+            {"id": "a", "publication_status": "provisional",
+             "pdf_path": "papers/icml/2026/a.pdf"},
+            {"id": "b", "publication_status": "provisional",
+             "pdf_path": "papers/icml/2026/b.pdf"},
+        ]), encoding="utf-8")
+        invoker = FakeInvoker()
+        run_claimed_codex_agent(
+            self.state, self.repo, self.root / "runs", self.claim,
+            clock=lambda: NOW, invoker=invoker, canonical_data_root=corpus,
+        )
+        prompt = invoker.invocation.argv[-1]
+        self.assertIn("ARCHIVAL UPGRADE", prompt)
+        self.assertIn("The canonical corpus already holds", prompt)
+        self.assertIn("2 icml 2026 papers, 2 tagged provisional, 2 with PDFs",
+                      prompt)
+
+    def test_archival_stage_checks_corpus_and_does_not_push_for_new_routes(self):
+        corpus = self.root / "corpus"
+        metadata = corpus / "metadata" / "icml"
+        metadata.mkdir(parents=True)
+        (metadata / "icml_2026.json").write_text(json.dumps([
+            {"id": "a", "publication_status": "provisional",
+             "pdf_path": "papers/icml/2026/a.pdf"},
+        ]), encoding="utf-8")
+        history = tuple(
+            AgentRunAttemptRecord(
+                f"run-{n}", "icml", 2026, n, "2026-07-0{n}T00:00:00Z",
+                "2026-07-0{n}T00:00:00Z", "not_ready", "Proceedings 404.",
+                None, None,
+            ) for n in (1, 2, 3)
+        )
+        prompt = _prompt(
+            self.claim, DuePolicy(), is_continuous=False, history=history,
+            corpus=corpus_summary(corpus, "icml", 2026),
+        )
+        self.assertIn("ARCHIVAL UPGRADE", prompt)
+        self.assertIn("if the corpus is missing papers or PDFs", prompt)
+        self.assertNotIn("Do not repeat their reasoning", prompt)
+
+    def test_missing_or_partial_corpus_keeps_first_collection_stage(self):
+        corpus = self.root / "corpus"
+        metadata = corpus / "metadata" / "icml"
+        metadata.mkdir(parents=True)
+        (metadata / "icml_2026.json").write_text(json.dumps([
+            {"id": "a", "publication_status": "provisional", "pdf_path": ""},
+        ]), encoding="utf-8")
+        for root in (corpus, self.root / "absent"):
+            with self.subTest(root=root):
+                self.assertNotIn("ARCHIVAL UPGRADE", _prompt(
+                    self.claim, DuePolicy(), is_continuous=False,
+                    corpus=corpus_summary(root, "icml", 2026),
+                ))
+
+    def test_subprocess_invoker_redacts_environment_secrets(self):
+        invoker = SubprocessCodexInvoker(
+            {"PATH": "/usr/bin:/bin", "OPENREVIEW_PASSWORD": "s3cr3t-value"},
+            redact_values=("s3cr3t-value",),
+        )
+        result = invoker.invoke(CodexInvocation(
+            ("/bin/sh", "-c",
+             'echo "pw=$OPENREVIEW_PASSWORD"; echo "$OPENREVIEW_PASSWORD" >&2'),
+            self.root, 30,
+        ))
+        self.assertEqual(result.stdout, "pw=[REDACTED]\n")
+        self.assertEqual(result.stderr, "[REDACTED]\n")
 
 
 if __name__ == "__main__":

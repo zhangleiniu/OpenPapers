@@ -231,6 +231,11 @@ class AgentControlTests(unittest.TestCase):
         self.assertEqual(len(hint_calls), 1)
         self.assertNotIn("placeholder-key", repr(builds[0]["secrets"]))
         self.assertIs(builds[0]["credentials"].__class__, credentials.__class__)
+        self.assertEqual(
+            set(builds[0]["scraper_environment"]),
+            {"OPENREVIEW_USERNAME", "OPENREVIEW_PASSWORD"},
+        )
+        self.assertTrue(all(builds[0]["scraper_environment"].values()))
 
     def test_disabled_replacement_replaces_both_files_and_rejects_activation(self):
         initialize_agent_production_root(

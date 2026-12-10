@@ -539,6 +539,7 @@ class AgentProductionEffect:
                     invoker=self._codex_invoker,
                     policy=self._configuration.due_policy,
                     config=self._configuration.codex,
+                    canonical_data_root=self._configuration.canonical_data_root,
                 )
                 actions += 1
                 if outcome.result.disposition == "success":
@@ -687,8 +688,15 @@ def build_live_agent_production_effect(
     configuration: AgentProductionConfiguration,
     secrets: AgentProductionSecrets,
     credentials: AgentCredentialContext,
+    scraper_environment: Mapping[str, str] | None = None,
 ) -> AgentProductionEffect:
-    """Construct real adapters without invoking them or installing a caller."""
+    """Construct real adapters without invoking them or installing a caller.
+
+    ``scraper_environment`` carries source credentials the repository's
+    scrapers read from the environment (OpenReview's API answers anonymous
+    PDF requests with a browser challenge). Their values are redacted from
+    the agent's captured output.
+    """
     if recipient_fingerprints(secrets.email_to) \
             != configuration.resend_recipient_sha256s:
         raise AgentProductionConfigurationError("agent recipient approval changed")
@@ -706,7 +714,10 @@ def build_live_agent_production_effect(
         repository_root=repository_root,
         configuration=configuration,
         event_date_provider=provider,
-        codex_invoker=SubprocessCodexInvoker(credentials.codex_environment()),
+        codex_invoker=SubprocessCodexInvoker(
+            {**credentials.codex_environment(), **dict(scraper_environment or {})},
+            redact_values=tuple((scraper_environment or {}).values()),
+        ),
         transport_factory=lambda: ResendNotificationTransport(
             api_key=secrets.resend_api_key,
             email_from=secrets.email_from,

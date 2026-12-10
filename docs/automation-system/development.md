@@ -47,7 +47,11 @@ python -m unittest automation.tests.test_agent_status -v
 python -m unittest automation.tests.test_source_change_hints -v
 ```
 
-The Codex standing prompt receives the due policy's accepted retry window. For
+The Codex standing prompt states the readiness policy (collect on the first
+public release, with PDFs; archival upgrade later — see `architecture.md`)
+and lists the venue/year's earlier attempts; tests in
+`automation/tests/test_codex_agent.py` pin its stage wording. It receives the
+due policy's accepted retry window. For
 `not_ready`, it asks for an evidence-based UTC `suggested_retry_at`, with timely
 checks during active/partial publication and an announced revision/proceedings
 date used when appropriate. It may still return null; the controller then uses

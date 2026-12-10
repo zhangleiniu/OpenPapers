@@ -44,6 +44,10 @@ class DuePolicy:
     # "done", so success must still schedule a future check instead of
     # terminating.
     recurring_recheck_interval: timedelta = timedelta(days=30)
+    # After a provisional collection (papers public, archival proceedings
+    # not yet out) the schedule stays open and is rechecked for the archival
+    # version this far out unless the agent suggests an in-window time.
+    provisional_recheck_interval: timedelta = timedelta(days=14)
 
     def __post_init__(self) -> None:
         for value, field in (
@@ -53,6 +57,7 @@ class DuePolicy:
             (self.systemic_failure_window, "systemic_failure_window"),
             (self.systemic_circuit_delay, "systemic_circuit_delay"),
             (self.recurring_recheck_interval, "recurring_recheck_interval"),
+            (self.provisional_recheck_interval, "provisional_recheck_interval"),
         ):
             if not isinstance(value, timedelta) or value <= timedelta(0):
                 raise ValueError(f"{field} must be positive")
@@ -88,6 +93,38 @@ class AgentRunResult:
     explanation: str
     suggested_retry_at: datetime | None = None
     failure_category: str | None = None
+    # For success: "provisional" (public but pre-proceedings papers were
+    # collected; keep watching for the archival version) or "archival".
+    # None on success means archival (pre-2026-12 four-field results).
+    collected_level: str | None = None
+    # A concrete step only a human can take (grant a domain, add a
+    # credential, decide a policy question); None when nothing is needed.
+    human_action: str | None = None
+
+
+PROVISIONAL_EXPLANATION_PREFIX = "[provisional collection] "
+HUMAN_ACTION_LABEL = "Human action: "
+_EXPLANATION_LIMIT = 4000
+
+
+def stored_explanation(result: AgentRunResult) -> str:
+    """Return the persisted explanation, carrying level and human action.
+
+    The attempt table has one bounded explanation column; the provisional
+    marker and the human action are folded into it so reports, the
+    dashboard, and later prompts can read them without a schema change.
+    """
+    prefix = PROVISIONAL_EXPLANATION_PREFIX if (
+        result.disposition == "success" and result.collected_level == "provisional"
+    ) else ""
+    # The column is single-line; agent-written text may contain newlines.
+    action = " ".join((result.human_action or "").split())
+    suffix = f" | {HUMAN_ACTION_LABEL}{action}" if action else ""
+    room = _EXPLANATION_LIMIT - len(prefix) - len(suffix)
+    body = result.explanation
+    if len(body) > room:
+        body = body[:max(room - 3, 0)] + "..."
+    return prefix + body + suffix
 
 
 def _utc(value: datetime, *, field: str) -> datetime:
@@ -162,6 +199,10 @@ def complete_agent_run(
         "success", "not_ready", "needs_human", "failed"
     }:
         raise ValueError("agent result disposition is invalid")
+    if result.collected_level not in {None, "provisional", "archival"} or (
+        result.collected_level is not None and result.disposition != "success"
+    ):
+        raise ValueError("agent result collected_level is invalid")
     now = _utc(clock(), field="agent policy clock")
     suggested = result.suggested_retry_at
     if suggested is not None:
@@ -204,10 +245,22 @@ def complete_agent_run(
             elif result.disposition == "success" and is_continuous:
                 recurring = True
                 next_check_at = now + policy.recurring_recheck_interval
+            elif result.disposition == "success" \
+                    and result.collected_level == "provisional":
+                # Papers are collected; the archival version is still owed.
+                recurring = True
+                if (
+                    suggested is not None
+                    and now + policy.minimum_retry_delay <= suggested
+                    <= now + policy.max_suggested_retry_delay
+                ):
+                    next_check_at = suggested
+                else:
+                    next_check_at = now + policy.provisional_recheck_interval
             return repository.complete_agent_run_attempt(
                 claim,
                 disposition=result.disposition,
-                explanation=result.explanation,
+                explanation=stored_explanation(result),
                 completed_at=now,
                 next_check_at=next_check_at,
                 suggested_retry_at=retained_suggestion,

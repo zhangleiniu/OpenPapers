@@ -36,11 +36,16 @@ For each configured `venue/year`, the flow is:
    repository, venue, year, and a standing prompt. The agent may
    investigate the web, edit scrapers, run tests, and attempt the scrape.
 4. Capture a machine-readable disposition plus explanation and worktree
-   changes: `success`, `not_ready`, `needs_human`, or `failed`.
+   changes: `success`, `not_ready`, `needs_human`, or `failed`. A venue/year
+   is ready as soon as its accepted papers are public in any form, with
+   PDFs; a `success` also says whether it collected a `provisional`
+   (pre-proceedings) or the `archival` release.
 5. On `not_ready`, use the agent's suggested retry time or a bounded
-   default. On success or human intervention, stop automatic retries. Send
-   one email per reviewable run outcome (`not_ready` is recorded, not
-   sent).
+   default. A provisional success keeps a future check for the archival
+   proceedings; an archival success or human intervention stops automatic
+   retries. Send one email per reviewable run outcome; a `not_ready` is
+   recorded without an email unless it names a human action or is the
+   3rd/6th/9th... consecutive one.
 
 A wrong date estimate costs at most one contained agent run.
 
@@ -58,8 +63,8 @@ date missing -> discover approximate event date once -> sleep until due
                                  |                    |                  |
                               success             not_ready       needs_human/failed
                                  |                    |                  |
-                         clear next_check_at   retry in a few days   email and stop or
-                                                                    bounded backoff
+                 archival: clear next_check_at   retry in a few days   email and stop or
+              provisional: check for archival                         bounded backoff
 ```
 
 A date may be rediscovered only when it is missing, invalid, explicitly
@@ -92,7 +97,7 @@ tests, not this list.
   machine — one global agent slot, venue cooldown, monthly ceiling,
   systemic-failure circuit.
 - `automation/codex_agent.py`: the Codex-only isolated-worktree runner —
-  sandboxed subprocess, structured four-field result, primary-checkout
+  sandboxed subprocess, structured six-field result, primary-checkout
   invariance, bounded artifacts.
 - `automation/agent_worktree_retention.py`: bounded terminal-worktree
   cleanup; unregistered worktrees are never candidates.
