@@ -77,7 +77,10 @@ See the generated [coverage and quality report](../statistics.md).
 - **2026, `SgCKaaYRfX` removed** ("Grounding Driving VLA via Inverse
   Kinematics"): collected on 2026-12-10, but as of 2026-12-19 the note
   returns 403 to the authenticated OpenReview API, and the official
-  neurips.cc schedule does not list it, so it is treated as withdrawn and
+  neurips.cc schedule does not list it (site search still shows a poster
+  entry whose page is "not found"; the authors' homepages omit it, and its
+  code repository was closed on 2026-12-09 over a found issue), so it is
+  treated as withdrawn and
   was dropped from the corpus with its PDF (maintainer decision,
   2026-12-19; 9,003 → 9,002). A rescrape cannot re-add it because the API
   no longer returns it. On the same date OpenReview listed 9,002 accepted
