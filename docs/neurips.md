@@ -74,6 +74,16 @@ See the generated [coverage and quality report](../statistics.md).
   proceedings have always included the Datasets & Benchmarks track (2024:
   4,493 = main + D&B), which Evaluations & Datasets succeeds, and Position
   papers are an accepted NeurIPS track.
+- **2026, `SgCKaaYRfX` removed** ("Grounding Driving VLA via Inverse
+  Kinematics"): collected on 2026-12-10, but as of 2026-12-19 the note
+  returns 403 to the authenticated OpenReview API, and the official
+  neurips.cc schedule does not list it, so it is treated as withdrawn and
+  was dropped from the corpus with its PDF (maintainer decision,
+  2026-12-19; 9,003 → 9,002). A rescrape cannot re-add it because the API
+  no longer returns it. On the same date OpenReview listed 9,002 accepted
+  papers (Conference 7,895; Evaluations & Datasets 970; Position 137), all
+  in the corpus. `AcrP0wGLpF` ("RINO") is accepted on OpenReview but absent
+  from the schedule; it is retained.
 - **2025 partial proceedings and Creative AI Track**: as of 2026-11-03,
   papers.nips.cc lists only 64 NeurIPS 2025 papers, all from the Creative AI
   Track (`{hash}-Abstract-Creative_AI_Track.html`), so the resumed scraper now
