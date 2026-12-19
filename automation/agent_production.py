@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -682,6 +683,27 @@ class AgentProductionEffect:
                 repository.release_lease(lease)
 
 
+def with_service_python_first(
+    environment: Mapping[str, str], python_executable: str | None = None,
+) -> dict[str, str]:
+    """Put the service's own Python first on the agent's ``PATH``.
+
+    The LaunchDaemon's ``PATH`` resolves ``python3`` to the system
+    interpreter, which lacks the scrapers' dependencies (bs4, requests), so
+    agents improvised stdlib scrapers with off-spec output. The service
+    interpreter's virtualenv has the core requirements installed.
+    """
+    result = dict(environment)
+    executable = python_executable or sys.executable
+    if not executable:
+        return result
+    directory = str(Path(executable).parent)
+    entries = [item for item in result.get("PATH", "").split(os.pathsep)
+               if item and item != directory]
+    result["PATH"] = os.pathsep.join([directory, *entries])
+    return result
+
+
 def build_live_agent_production_effect(
     *,
     repository_root: Path,
@@ -715,7 +737,10 @@ def build_live_agent_production_effect(
         configuration=configuration,
         event_date_provider=provider,
         codex_invoker=SubprocessCodexInvoker(
-            {**credentials.codex_environment(), **dict(scraper_environment or {})},
+            with_service_python_first({
+                **credentials.codex_environment(),
+                **dict(scraper_environment or {}),
+            }),
             redact_values=tuple((scraper_environment or {}).values()),
         ),
         transport_factory=lambda: ResendNotificationTransport(

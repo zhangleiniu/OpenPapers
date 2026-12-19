@@ -338,8 +338,9 @@ group, its official conference/virtual site, or a public accepted-paper list
 official site, or arXiv. Do not wait for proceedings that are months away when
 papers are already public: that is the failure this prompt exists to prevent.
 Tag pre-proceedings records publication_status "provisional" so a later
-archival scrape upgrades them in place, scrape, then validate with
-`python postprocessing/validate_year.py <metadata json> --level metadata
+archival scrape upgrades them in place, scrape with `python3 main.py {venue} {year}`,
+then validate with `python3 postprocessing/validate_year.py {venue} {year}
+--data-root data --metadata-root data/metadata --level metadata
 --require-pdfs` and return success with collected_level "provisional" (or
 "archival" when the proceedings themselves were scraped). Metadata without
 PDFs is not a success.
@@ -369,6 +370,9 @@ commit, push, merge, deploy, edit Git metadata, or modify another checkout.
 
 {_history_section(history)}{corpus_line}
 {escalation}
+Python: `python3` on PATH is the service's interpreter with the scrapers'
+dependencies installed; run the repository's scrapers and validator with it
+rather than writing standalone replacements.
 Access: command network is limited to this venue's allowlisted domains
 (official, archival, and provisional hosts such as openreview.net and
 arxiv.org). OPENREVIEW_USERNAME/OPENREVIEW_PASSWORD are set in your

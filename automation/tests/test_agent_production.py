@@ -12,6 +12,7 @@ from automation.agent_production import (
     AgentProductionSecrets,
     _cohort_year_applies,
     build_live_agent_production_effect,
+    with_service_python_first,
     load_agent_production_configuration,
     load_agent_targets,
     load_continuous_venue_ids,
@@ -228,6 +229,19 @@ class AgentProductionTests(unittest.TestCase):
                 secrets=secrets,
                 credentials=None,
             )
+
+    def test_agent_path_puts_service_python_first(self):
+        environment = with_service_python_first(
+            {"PATH": "/usr/bin:/opt/svc/venv/bin:/bin", "HOME": "/h"},
+            "/opt/svc/venv/bin/python3",
+        )
+
+        self.assertEqual(environment["PATH"], "/opt/svc/venv/bin:/usr/bin:/bin")
+        self.assertEqual(environment["HOME"], "/h")
+        self.assertEqual(
+            with_service_python_first({}, "/opt/svc/venv/bin/python3")["PATH"],
+            "/opt/svc/venv/bin",
+        )
 
     def test_schema_3_combines_cohort_and_manually_confirmed_extra_targets(self):
         combined = self.root / "combined.json"
