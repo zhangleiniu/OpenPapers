@@ -18,6 +18,10 @@ kept in `source_ids.ijcai_accepted_list`).
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Track filtering
 
 IJCAI proceedings pages list many tracks — main track, workshops, special
@@ -47,18 +51,8 @@ an explicit `main-track` filter and count.
 | `pdf_url` | ✓ |
 | `bibtex_extra` | booktitle/editor/pages/doi/note fetched from the official "BibTeX" download link on the paper page (one extra request) — see [data-schema.md](data-schema.md#bibtex-generation) |
 
-## Known issues
+## Scraper notes
 
-- **Pre-2017**: Proceedings exist on `ijcai.org` but years are not contiguous and the page structure differs from 2017+. Not currently implemented.
-- **PDFs are downloaded like every other venue**: `ijcai.org` is both the
-  official and the only archival host for IJCAI papers. PDF download and local
-  storage are authorized (maintainer decision, 2026-10-20, superseding the
-  2026-07-14 crawl-policy review's metadata-only entry), so scrape with plain
-  `python main.py ijcai <year> --require-complete`, not `--no-pdfs`. The
-  scraper honors the site's robots `Crawl-delay: 10`, so a full year takes a
-  few hours.
-- **2023, `2023-500`**: the official proceedings PDF
-  (`proceedings/2023/0500.pdf`) is truncated at the source — the served bytes
-  are identical to the stored copy and end mid-`startxref` with no trailing
-  `%%EOF`. As of 2026-11-05 no arXiv copy exists, so the file stays flagged as
-  an invalid PDF until the source is fixed or another verified copy appears.
+- **Crawl delay**: `ijcai.org` is the only archival host and its robots file
+  sets `Crawl-delay: 10`, which the scraper honors, so a full year with PDFs
+  (`python main.py ijcai <year> --require-complete`) takes a few hours.

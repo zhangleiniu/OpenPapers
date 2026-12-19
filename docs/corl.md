@@ -32,6 +32,10 @@ and late-breaking results.
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Data fields
 
 | Field | Notes |
@@ -43,9 +47,3 @@ See the generated [coverage and quality report](../statistics.md).
 PMLR records are `publication_status: archival`, `metadata_source: pmlr`.
 The 2026 first collection is `publication_status: provisional`,
 `metadata_source: openreview` until the archival PMLR volume is available.
-
-## Known issues
-
-- The PMLR volume page for CoRL 2023 (v229) lists `gieselmann23a` and
-  `rana23a` twice; the scraper de-duplicates links, so the year has 199
-  papers, not the 201 entries on the page.

@@ -12,9 +12,17 @@ Artificial Intelligence and Applications* (FAIA) series:
 | PDF | `POST https://ebooks.iospress.nl/Download/Pdf` with `id=[id]` |
 
 Configured years: 2006, 2008, 2010, 2012, 2014, 2016, 2020, 2023, 2024, 2025.
-ECAI 2018 and 2022 were held jointly with IJCAI (see [IJCAI](./ijcai.md));
+ECAI 2018, 2022 and 2026 were held jointly with IJCAI (see [IJCAI](./ijcai.md));
 there was no separate 2019/2021 edition. Add new volume slugs to `_VOLUMES`
 in `scrapers/ecai.py`.
+
+## Dataset coverage
+
+See the generated [coverage and quality report](../statistics.md).
+
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
 
 ## Track filtering
 

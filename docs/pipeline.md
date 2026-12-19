@@ -12,8 +12,9 @@ The pipeline has independent, resumable stages:
    falling back to Nougat output.
 7. Validate against the announced, metadata, or archival readiness target.
 8. Regenerate the tracked coverage report and README coverage list.
-9. Update the venue page only when the new year adds a source/volume mapping,
-   changes scraping policy, or has known missing/withdrawn-paper exceptions.
+9. Update the venue page only when the new year adds a source/volume mapping
+   or changes scraping policy. Record paper-level exceptions (missing or
+   replacement PDFs, removed records) in [known issues](known-issues.md).
 
 ```bash
 python main.py acl 2026

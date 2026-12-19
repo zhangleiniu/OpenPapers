@@ -18,6 +18,10 @@ in 2000, 2001, 2003, 2004, 2006, 2007, 2009, 2010, 2012, and then the
 2005, 2008, 2011, matching the same held/skipped pattern seen from 2013
 onward.
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Track filtering
 
 ACL Anthology event pages list many volumes per year — main proceedings,
@@ -48,18 +52,17 @@ aborted with instructions to label manually.
 | `pdf_url` | ✓ |
 | `bibtex_extra` | editor/address/pages/doi/organization parsed from the Anthology's own BibTeX export block on the same page (no extra request) — see [data-schema.md](data-schema.md#bibtex-generation) |
 
-## Known issues
+## Scraper notes
 
-- NAACL is not held every year. Do not infer missing editions from the first
-  and last year shown in a range; the generated report lists actual years.
-- **Years through 2012 generally have no `abstract`** on the Anthology
-  source page (not a scraping bug) — the scraper saves `abstract: ""`. In
-  the canonical corpus these gaps were backfilled from the PDFs with GROBID
-  on 2026-11-05 (`abstract_source: grobid`); the procedure, quality check,
-  and known text artifacts are described under ACL's
-  [known issues](acl.md#known-issues). Remaining gaps are mostly papers
-  without an abstract and image-only or garbled PDFs; `statistics.md` has
-  the current count. For an initial scrape of an old year use
-  `--completeness-level announced`, then backfill from GROBID output.
-- **2001, `N01-1022`**: the ACL Anthology PDF URL returns 404. Metadata is
-  retained with `pdf_downloaded: false`; no alternative source identified yet.
+- **Track classification and old years**: same as
+  [ACL](acl.md#scraper-notes).
+
+## Data notes
+
+- **Editions**: NAACL is not held every year; the generated report lists the
+  actual years, so do not infer missing editions from a range.
+- **GROBID abstracts (years through 2012)**: backfilled from the PDFs on
+  2026-11-05 (`abstract_source: grobid`), by the procedure and with the text
+  artifacts described in [ACL's data notes](acl.md#data-notes). The remaining
+  empty abstracts are mostly papers without one and image-only or garbled
+  PDFs.

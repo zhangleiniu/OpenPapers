@@ -8,6 +8,10 @@ All years: `https://openaccess.thecvf.com/CVPR[year]`
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## URL structure
 
 | Years | URL format |
@@ -28,7 +32,3 @@ See the generated [coverage and quality report](../statistics.md).
 | `abstract` | ✓ |
 | `pdf_url` | Derived from paper page URL by replacing `/html/` → `/papers/` and `.html` → `.pdf` |
 | `bibtex_extra` | month/pages parsed from CVF's own citation block on the same page (no extra request) — see [data-schema.md](data-schema.md#bibtex-generation) |
-
-## Known issues
-
-- **Pre-2013**: Papers are not hosted on `openaccess.thecvf.com`. Not currently implemented.

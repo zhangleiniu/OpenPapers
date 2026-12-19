@@ -15,6 +15,10 @@ actual current year range. EACL is not held every year; the Anthology lists
 volume (`P97-1`) is already in the [ACL](./acl.md) dataset as `acl/1997`.
 Its cache entry marks every volume `false`, so a run finds no papers.
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Track filtering
 
 Same policy as [ACL](./acl.md): the conference's own proceedings only —
@@ -35,14 +39,17 @@ edit the cache and rerun to correct a year.
 Identical to [ACL](./acl.md#data-fields) (`bibtex_extra` comes from the
 Anthology's BibTeX block on each paper page).
 
-## Known issues
+## Scraper notes
 
-- Old volumes list section headings as entries without authors (e.g.
-  EACL 1993 `E93-1001` "Contributed Papers"); the scraper skips them, so a
-  year can have fewer records than volume entries.
-- EACL 2003 lists four papers twice (`E03-1062/1063/1082/1083` repeat the
-  title and first author of `E03-1019/1016/1015/1022` with a shorter PDF);
-  the scraper keeps one record per title and first author.
-- Years up to 2014 have no abstract on the Anthology page; they were filled
-  from the PDFs with GROBID (`abstract_source: grobid`) on 2026-12-03. Papers
-  whose scan yields no usable abstract keep `abstract: ""`.
+- **Authorless entries**: old volumes list section headings as entries
+  without authors (e.g. EACL 1993 `E93-1001` "Contributed Papers"). The
+  scraper skips them, so a year can have fewer records than volume entries.
+- **Repeated entries**: an entry with the same title and first author as an
+  earlier one is dropped.
+
+## Data notes
+
+- **GROBID abstracts**: the Anthology has no abstracts for years up to 2014;
+  they were filled from the PDFs with GROBID (`abstract_source: grobid`) on
+  2026-12-03. Papers whose scan yields no usable abstract keep
+  `abstract: ""`.

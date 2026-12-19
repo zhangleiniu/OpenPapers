@@ -10,6 +10,10 @@ Note: ICCV is held in odd years only.
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## URL structure
 
 | Years | URL format |
@@ -29,7 +33,8 @@ See the generated [coverage and quality report](../statistics.md).
 | `pdf_url` | Derived from paper page URL by replacing `/html/` → `/papers/` and `.html` → `.pdf` |
 | `bibtex_extra` | month/pages parsed from CVF's own citation block on the same page (no extra request) — see [data-schema.md](data-schema.md#bibtex-generation) |
 
-## Known issues
+## Scraper notes
 
-- **ICCV 2017**: PDF directory name uses uppercase (`content_ICCV_2017`) while the HTML path uses lowercase (`content_iccv_2017`). Handled with a special case in `_extract_pdf_url`.
-- **Pre-2013 (ICCV 2011 and earlier)**: Not hosted on `openaccess.thecvf.com`. Not implemented.
+- **2017 PDF path**: the PDF directory is uppercase (`content_ICCV_2017`)
+  while the HTML path is lowercase (`content_iccv_2017`); `_extract_pdf_url`
+  special-cases it.

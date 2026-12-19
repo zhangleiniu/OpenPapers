@@ -22,6 +22,10 @@ in place; virtual-site records merge by title + first author).
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Data fields
 
 | Field | Notes |

@@ -7,6 +7,14 @@ Official IFAAMAS open-access proceedings, one contents page per year:
 (verified for 2013–2026). Each entry links its PDF and gives its start page;
 there is no per-paper HTML page.
 
+## Dataset coverage
+
+See the generated [coverage and quality report](../statistics.md).
+
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Track filtering
 
 Rule-based on section headings (no LLM). Sections whose heading matches
@@ -26,15 +34,15 @@ per-session full-paper sections of older years.
 | `abstract` | **Empty** — not published on the contents page. Fill from PDFs with `--enrich-missing` after GROBID processing |
 | `bibtex_extra` | booktitle (edition-specific), pages (end page = next entry's start − 1), address |
 
-## Known issues
+## Scraper notes
 
-- Abstracts require the GROBID/Nougat fallback, so use
-  `--completeness-level announced` for an initial `--require-complete` run.
-  In the canonical corpus they were filled with GROBID on 2026-12-03
-  (`abstract_source: grobid`); a trailing ACM "CCS Concepts …" block that
-  GROBID included in 42 of them was removed.
-- The last paper in the proceedings gets a single start page.
-- PDFs missing at the source (the official contents page links them, the
-  server answers 404; checked 2026-12-03): 2019 `p1207`, `p1216`, `p1261`,
-  `p1270`; 2023 `p58`. Their metadata is kept with no `pdf_path`; a rerun
-  retries them.
+- **Abstracts**: the source has none, so run the first `--require-complete`
+  scrape with `--completeness-level announced`, then fill abstracts from the
+  PDFs with GROBID/Nougat.
+- **Pages**: the last paper in the proceedings gets only a start page.
+
+## Data notes
+
+- **GROBID abstracts**: filled on 2026-12-03 (`abstract_source: grobid`). A
+  trailing ACM "CCS Concepts …" block that GROBID included in 42 of them was
+  removed.

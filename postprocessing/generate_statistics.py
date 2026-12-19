@@ -2,11 +2,14 @@
 
 The metadata and PDF trees are the source of truth.  The generated Markdown is
 deterministic: use ``--write`` to update it and ``--check`` in automation to
-fail when the tracked report or README coverage summary is stale.
+fail when the tracked report or README coverage summary is stale.  ``--check``
+also fails when a paper without a valid PDF has no row in the "Papers without
+a valid PDF" table of ``docs/known-issues.md``.
 """
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -27,6 +30,8 @@ ORDER = list(NAMES)
 FIELDS = ("title", "authors", "abstract", "bibtex")
 README_START = "<!-- BEGIN GENERATED COVERAGE -->"
 README_END = "<!-- END GENERATED COVERAGE -->"
+PDF_GAPS_HEADING = "## Papers without a valid PDF"
+PDF_GAP_ID = re.compile(r"(?:`([^`]+)`|\[`([^`]+)`\]\(.+\))")
 
 
 def _pdf_file(data_root, pdf_path):
@@ -36,7 +41,12 @@ def _pdf_file(data_root, pdf_path):
     return data_root / relative
 
 
-def scan(metadata_root: Path, data_root: Path):
+def scan(metadata_root: Path, data_root: Path, pdf_gaps: list | None = None):
+    """Count quality fields per venue-year.
+
+    When ``pdf_gaps`` is given, ``(venue, year, id)`` of every paper without a
+    valid PDF is appended to it.
+    """
     stats = {}
     errors = []
     for path in sorted(metadata_root.glob("*/*.json")):
@@ -61,20 +71,48 @@ def scan(metadata_root: Path, data_root: Path):
                     row[f"missing_{field}"] += 1
             pdf = _pdf_file(data_root, paper.get("pdf_path"))
             if pdf is None or not pdf.is_file():
-                row["missing_pdfs"] += 1
-                continue
-            try:
-                if pdf_file_problem(pdf, min_size=1024) is not None:
-                    row["invalid_pdfs"] += 1
-                    continue
-                row["pdfs"] += 1
-            except OSError:
-                row["invalid_pdfs"] += 1
+                problem = "missing_pdfs"
+            else:
+                try:
+                    invalid = pdf_file_problem(pdf, min_size=1024) is not None
+                except OSError:
+                    invalid = True
+                problem = "invalid_pdfs" if invalid else "pdfs"
+            row[problem] += 1
+            if problem != "pdfs" and pdf_gaps is not None:
+                pdf_gaps.append((conf, year, paper.get("id")))
         stats.setdefault(conf, {})[year] = row
 
     if errors:
         raise RuntimeError("Metadata scan failed:\n" + "\n".join(errors))
     return stats
+
+
+def undocumented_pdf_gaps(pdf_gaps: list, known_issues: str) -> list:
+    """Return the gaps that have no row in the known-issues PDF table.
+
+    Read the venue, year and backticked ID from their respective columns
+    in the "Papers without a valid PDF" section.
+    """
+    _, found, rest = ("\n" + known_issues).partition(f"\n{PDF_GAPS_HEADING}\n")
+    documented = set()
+    if found:
+        section = rest.split("\n## ", 1)[0]
+        for line in section.splitlines():
+            if not line.startswith("|"):
+                continue
+            cells = line.split("|")
+            if len(cells) < 5:
+                continue
+            venue, year, id_cell = (cell.strip() for cell in cells[1:4])
+            match = PDF_GAP_ID.fullmatch(id_cell)
+            if match:
+                documented.add((venue, year, match[1] or match[2]))
+    return [
+        (venue, year, paper_id) for venue, year, paper_id in pdf_gaps
+        if paper_id is None
+        or (NAMES.get(venue, venue.upper()), str(year), str(paper_id)) not in documented
+    ]
 
 
 def format_years(years):
@@ -183,8 +221,10 @@ def main(argv=None):
     mode.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
 
+    pdf_gaps = []
     try:
-        stats = scan(args.metadata_root, args.data_root)
+        stats = scan(args.metadata_root, args.data_root,
+                     pdf_gaps if args.check or args.write else None)
     except RuntimeError as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -192,9 +232,26 @@ def main(argv=None):
         print(f"No metadata found under {args.metadata_root}", file=sys.stderr)
         return 1
     rendered = render(stats)
+    if not (args.check or args.write):
+        sys.stdout.write(rendered)
+        return 0
+
     repo_root = Path(__file__).resolve().parents[1]
     target = repo_root / "statistics.md"
     readme = repo_root / "README.md"
+    known_issues = repo_root / "docs" / "known-issues.md"
+    try:
+        undocumented = undocumented_pdf_gaps(
+            pdf_gaps, known_issues.read_text(encoding="utf-8"))
+    except OSError as exc:
+        print(f"Cannot read {known_issues}: {exc}", file=sys.stderr)
+        return 1
+    gap_report = "".join(
+        f"\n  {NAMES.get(conf, conf.upper())} {year} `{pid}`"
+        for conf, year, pid in undocumented)
+    gap_message = (
+        f"{len(undocumented)} paper(s) without a valid PDF have no row under "
+        f"'{PDF_GAPS_HEADING}' in {known_issues}:{gap_report}")
     try:
         readme_rendered = replace_generated_section(
             readme.read_text(encoding="utf-8"), README_START, README_END,
@@ -207,6 +264,8 @@ def main(argv=None):
         readme.write_text(readme_rendered, encoding="utf-8")
         print(f"Wrote {target}")
         print(f"Updated coverage in {readme}")
+        if undocumented:
+            print(f"Warning: {gap_message}", file=sys.stderr)
     elif args.check:
         stale = False
         if not target.is_file() or target.read_text(encoding="utf-8") != rendered:
@@ -215,11 +274,13 @@ def main(argv=None):
         if readme.read_text(encoding="utf-8") != readme_rendered:
             print(f"README coverage is stale; run with --write", file=sys.stderr)
             stale = True
+        if undocumented:
+            print(gap_message, file=sys.stderr)
+            stale = True
         if stale:
             return 1
-        print(f"{target} and README coverage are up to date")
-    else:
-        sys.stdout.write(rendered)
+        print(f"{target} and README coverage are up to date; "
+              f"all {len(pdf_gaps)} paper(s) without a valid PDF are documented")
     return 0
 
 

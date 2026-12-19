@@ -22,6 +22,10 @@ Known volume mappings (others discovered dynamically from the MLR Press main pag
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Data fields
 
 | Field | 2015–2018 | 2019–present |
@@ -35,7 +39,10 @@ See the generated [coverage and quality report](../statistics.md).
 | `year` | ✓ | ✓ |
 | `bibtex_extra` | — | editor/volume/series/month/pages/organization parsed from PMLR's own citation block on the same page (no extra request) — see [data-schema.md](data-schema.md#bibtex-generation) |
 
-## Known issues
+## Scraper notes
 
-- **2015–2016**: HTML structure differs from 2017–2018 (different tag layout for title, authors, and PDF link).
-- **2017–2018**: Some rows contain an award banner (`Best Student Paper`, etc.) inside a leading `<h4>` tag before the actual title — handled by skipping `<h4>` elements that wrap award text.
+- **2015–2016**: the HTML differs from 2017–2018 (different tags for the
+  title, authors and PDF link).
+- **2017–2018**: some rows have an award banner (`Best Student Paper`, etc.)
+  in a leading `<h4>` before the title; `<h4>` elements wrapping award text
+  are skipped.

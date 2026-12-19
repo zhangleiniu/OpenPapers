@@ -6,8 +6,8 @@ All years: `https://aclanthology.org/events/coling-[year]/`
 
 ## Dataset coverage
 
-See the generated [coverage and quality report](../statistics.md). COLING is
-biennial (1965 onward; 2025 followed 2024). The 2024 edition was held
+See the generated [coverage and quality report](../statistics.md). COLING has
+usually been biennial. The 2025 edition followed the 2024 edition, held
 jointly with LREC as LREC-COLING 2024; its main volume `2024.lrec-main` is
 the official COLING 2024 proceedings and is included.
 
@@ -16,6 +16,10 @@ the official COLING 2024 proceedings and is included.
 1998 (COLING-ACL; `C98-1`/`C98-2` mirror `P98-1`/`P98-2`) and COLING 2006
 (COLING/ACL, `P06-1`/`P06-2`). Their cache entries mark every volume
 `false`, so a run finds no papers.
+
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
 
 ## Track filtering
 
@@ -40,15 +44,18 @@ year.
 
 Identical to [ACL](./acl.md#data-fields).
 
-## Known issues
+## Scraper notes
 
-- Old volumes list indexes, prefaces, contents pages and "personal notes"
-  as entries without authors; the scraper skips them, so a year can have
-  fewer records than volume entries.
-- A few papers are listed twice with the same title and first author
-  (`C86-1065`, `C90-3006`, `C90-3059`, `C90-3091`, `C96-2176`, `C69-7001`);
-  the scraper keeps one record per title and first author.
-- Years up to 2016 have no abstract on the Anthology page; they were filled
-  from the PDFs with GROBID (`abstract_source: grobid`) on 2026-12-03, after
-  a quality gate. Many pre-2000 PDFs are scans without a usable text layer or
-  with garbled OCR, so about 14% of COLING papers keep `abstract: ""`.
+- **Authorless entries**: old volumes list indexes, prefaces, contents pages
+  and "personal notes" as entries without authors. The scraper skips them, so
+  a year can have fewer records than volume entries.
+- **Repeated entries**: an entry with the same title and first author as an
+  earlier one is dropped.
+
+## Data notes
+
+- **GROBID abstracts**: the Anthology has no abstracts for years up to 2016;
+  they were filled from the PDFs with GROBID (`abstract_source: grobid`) on
+  2026-12-03, after a quality check. Many pre-2000 PDFs are scans with no
+  usable text layer or with garbled OCR, so about 14% of COLING papers keep
+  `abstract: ""`.

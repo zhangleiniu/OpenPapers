@@ -61,3 +61,7 @@ duplicate IDs. Never edit it manually:
 python postprocessing/generate_statistics.py --write
 python postprocessing/generate_statistics.py --check
 ```
+
+The check also requires a matching venue, year and record ID in the
+[PDF exceptions table](known-issues.md#papers-without-a-valid-pdf) for every
+paper without a valid PDF.

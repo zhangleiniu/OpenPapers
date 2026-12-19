@@ -1,6 +1,6 @@
 # Documentation
 
-- [Installation and configuration](../README.md#installation)
+- [Installation and configuration](../README.md#quickstart)
 - [Data schema](./data-schema.md)
 - [Processing pipeline](./pipeline.md)
 - [Current automation deployment and monitoring](./automation.md)
@@ -13,6 +13,7 @@
 - [Validation and generated statistics](./validation.md)
 - [Google Cloud / Vertex AI setup](./GOOGLE_CLOUD_SETUP.md)
 - [Current dataset coverage and quality](../statistics.md)
+- [Known issues: paper-level exceptions and uncollected editions](./known-issues.md)
 
 ## Venue implementations
 
@@ -24,6 +25,8 @@
 [NAACL](./naacl.md), [NeurIPS](./neurips.md), [TACL](./tacl.md), and
 [UAI](./uai.md).
 
-Each venue page documents implementation strategy and venue-specific exceptions.
+Each venue page documents implementation strategy, scraper notes and
+venue-wide data notes; paper-level exceptions are in
+[known issues](./known-issues.md).
 Actual downloaded years and counts are generated from the canonical data store
 and belong in `statistics.md`, not in manually maintained venue pages.

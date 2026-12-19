@@ -20,6 +20,10 @@ validator treats that specific document type as an allowed metadata exception.
 See the generated [coverage and quality report](../statistics.md)
 (2013–present on the Anthology). The year is the Anthology volume year.
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Data fields
 
 | Field | Notes |

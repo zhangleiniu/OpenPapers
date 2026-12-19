@@ -21,6 +21,9 @@ Current HTML structure of papers.nips.cc (verified against live page, 2025):
 
   Listing page: https://papers.nips.cc/paper_files/paper/{year}
     <a href="/paper_files/paper/{year}/hash/{hash}-Abstract[-Track].html">Title</a>
+    A year page can instead link sub-listings of the same year, e.g. 2025's
+    page lists the Creative AI Track and links the main conference at
+    /paper_files/paper/2025/vol38-main-conference; their papers are read too.
 
   Paper page: https://papers.nips.cc/.../hash/{hash}-Abstract[-Track].html
     <h1 class="paper-title">Paper Title</h1>
@@ -121,6 +124,15 @@ class NeurIPSScraper(BaseScraper):
         response = self.session.get(listing_url)
         if response:
             paper_urls = self._extract_paper_links(response.content, year)
+            for sub_url in self._extract_sub_listings(response.content, year):
+                logger.info(f"Fetching NeurIPS {year} sub-listing: {sub_url}")
+                sub_response = self.session.get(sub_url)
+                if not sub_response:
+                    logger.warning(f"Failed to fetch sub-listing: {sub_url}")
+                    continue
+                for url in self._extract_paper_links(sub_response.content, year):
+                    if url not in paper_urls:
+                        paper_urls.append(url)
             if paper_urls:
                 logger.info(f"Found {len(paper_urls)} papers for NeurIPS {year}")
                 return paper_urls
@@ -263,6 +275,17 @@ class NeurIPSScraper(BaseScraper):
                 seen.add(full_url)
                 urls.append(full_url)
 
+        return urls
+
+    def _extract_sub_listings(self, html: bytes, year: int) -> List[str]:
+        """Return links from a year page to further listings of that year."""
+        soup = BeautifulSoup(html, 'html.parser')
+        pattern = re.compile(rf'^/paper_files/paper/{year}/vol[\w-]+/?$')
+        urls = []
+        for a in soup.find_all('a', href=True):
+            url = urljoin(self.base_url, a['href'])
+            if pattern.match(a['href']) and url not in urls:
+                urls.append(url)
         return urls
 
     def _extract_title(self, soup: BeautifulSoup) -> str:

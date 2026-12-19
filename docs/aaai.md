@@ -8,6 +8,10 @@ All years: `https://ojs.aaai.org/index.php/AAAI/issue/archive/`
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Architecture
 
 AAAI proceedings are published as multiple OJS journal issues per year
@@ -41,7 +45,10 @@ directly and rerun — cached entries are used as-is.
 | `pdf_url` | ✓ |
 | `bibtex_extra` | volume/number/pages/doi fetched from the OJS citation-style-language BibTeX export (one extra request). AAAI's OJS models proceedings as a journal and exports `@article`; we keep the fields but not the entry type, so the paper still renders as our uniform `@inproceedings` — see [data-schema.md](data-schema.md#bibtex-generation) |
 
-## Known issues
+## Scraper notes
 
-- **LLM non-determinism**: Because Gemini classifies issues and sections, results can vary between runs. If paper counts differ from a previous download, check the cache files for classification differences.
-- **Large issue pages (504 timeouts)**: `ojs.aaai.org` can return 504 Gateway Timeout for large issue pages (e.g. 260+ papers). When this happens, entire sections of papers are lost from that run. Re-running typically recovers them.
+- **LLM classification**: Gemini classifies issues and sections, so results
+  can vary between runs. If a paper count differs from an earlier download,
+  compare the classification caches.
+- **504 timeouts**: `ojs.aaai.org` can time out on large issue pages (260+
+  papers), and that run loses the whole section. A rerun usually recovers it.

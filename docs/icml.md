@@ -17,6 +17,10 @@ selects the main proceedings over workshop/satellite volumes.
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Volume disambiguation
 
 Multiple PMLR volumes can match "ICML {year}" (e.g. main proceedings +
@@ -35,7 +39,3 @@ excluding satellite events whose titles contain extra text after the year
 | `abstract` | ✓ |
 | `pdf_url` | ✓ |
 | `bibtex_extra` | editor/volume/series/month/pages/organization parsed from PMLR's own citation block on the same page (no extra request) — see [data-schema.md](data-schema.md#bibtex-generation) |
-
-## Known issues
-
-- **Pre-2013**: Proceedings are not hosted on `proceedings.mlr.press` — each year has its own website with a different structure. Not currently implemented.

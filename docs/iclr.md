@@ -14,6 +14,10 @@
 
 See the generated [coverage and quality report](../statistics.md).
 
+Paper-level exceptions (papers without a valid PDF, replacement PDFs,
+removed or merged records) and editions not collected are listed in
+[known issues](known-issues.md).
+
 ## Strategy routing
 
 Different years require different approaches to obtain the accepted paper list.
@@ -58,22 +62,19 @@ JMLR/IJCAI/NeurIPS/AAAI/ECCV, OpenReview doesn't paginate ICLR into a
 publisher-style record with pages/editor/DOI, so there's no richer source
 `bibtex_extra` to fetch here.
 
-## Known issues
+## Scraper notes
 
+- **Authentication**: set `OPENREVIEW_USERNAME` and `OPENREVIEW_PASSWORD` for
+  reliable access to older OpenReview data.
+- **2014**: the archive is a Google Sites page, unlike the 2015–2016 DokuWiki
+  pages, and has its own parser.
+- **2015–2016 abstracts**: fetched from arXiv on the first parse; later runs
+  use the disk cache.
+- **2019**: the `downloads` strategy POSTs to `iclr.cc/Downloads` with a CSRF
+  token. If a change to iclr.cc breaks the token extraction, add 2019 to
+  `_YEAR_CONFIG` with 2020's config to fall back to `per_paper_decision`.
+- **2020**: `per_paper_decision` is slow (~5,000 API requests); there is no
+  faster alternative.
 - **2023 venue labels**: ICLR 2023 used "notable top 5%" / "notable top 25%"
-  instead of Oral / Spotlight. The venue filter accepts these (keyword
-  "notable") and maps them to `status` Oral / Spotlight respectively.
-  Data scraped before 2026-07 may miss these ~370 papers. The canonical data
-  was re-scraped and contains 1,573 ICLR 2023 papers.
-- **Authentication**: `OPENREVIEW_USERNAME` and `OPENREVIEW_PASSWORD` are
-  required for reliable access to older OpenReview data.
-- **2014**: The 2014 archive page is a Google Sites page with a different HTML
-  structure from the 2015–2016 DokuWiki pages. A dedicated parser handles it.
-- **2015–2016 abstracts**: Fetched individually from arXiv on first parse;
-  subsequent runs use the disk cache and do not re-fetch.
-- **2020**: `per_paper_decision` strategy is slow (~5 000 API requests).
-  No faster alternative exists for this year.
-- **2019**: The `downloads` strategy requires a POST to `iclr.cc/Downloads`
-  with a CSRF token. If iclr.cc changes its HTML structure, the token
-  extraction may break; fall back to `per_paper_decision` by adding 2019
-  to `_YEAR_CONFIG` with the same config as 2020.
+  instead of Oral / Spotlight. The venue filter accepts "notable" and maps
+  them to `status` Oral / Spotlight.

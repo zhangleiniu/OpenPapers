@@ -36,6 +36,7 @@ from postprocessing.check_unique_links import (
 )
 from postprocessing.generate_statistics import (
     format_years, render_readme_coverage, replace_generated_section, scan,
+    undocumented_pdf_gaps,
 )
 from postprocessing.validate_year import validate
 from utils import assign_bibtex, merge_bibtex_extra, parse_bibtex_fields
@@ -423,6 +424,39 @@ class SourceLifecycleTests(unittest.TestCase):
         self.assertEqual(paper["publication_status"], "provisional")
         self.assertEqual(paper["status"], "Spotlight")
         self.assertEqual(paper["pdf_url"], "https://openreview.net/pdf/abc.pdf")
+
+    def test_neurips_listing_follows_same_year_sub_listings(self):
+        # NeurIPS 2025's year page lists only the Creative AI Track and
+        # links the main conference volume as a separate listing.
+        scraper = NeurIPSScraper()
+        base = "https://papers.nips.cc/paper_files/paper/2025"
+        pages = {
+            base: (
+                b'<a href="/paper_files/paper/2025/hash/aaa-Abstract-'
+                b'Creative_AI_Track.html">A</a>'
+                b'<a href="/paper_files/paper/2025/vol38-main-conference">'
+                b'Main</a><a href="/paper_files/paper/2024">2024</a>'),
+            f"{base}/vol38-main-conference": (
+                b'<a href="/paper_files/paper/2025/hash/bbb-Abstract-'
+                b'Conference.html">B</a>'
+                b'<a href="/paper_files/paper/2025/hash/aaa-Abstract-'
+                b'Creative_AI_Track.html">A</a>'),
+        }
+
+        def get(url, **kwargs):
+            return Mock(content=pages[url.rstrip("/")])
+
+        with patch.object(scraper.session, "get", side_effect=get) as fetched, \
+                patch.object(scraper, "_get_openreview_urls") as openreview:
+            urls = scraper.get_paper_urls(2025)
+
+        openreview.assert_not_called()
+        self.assertEqual(
+            [call.args[0].rstrip("/") for call in fetched.call_args_list],
+            [base, f"{base}/vol38-main-conference"])
+        self.assertEqual(urls, [
+            f"{base}/hash/aaa-Abstract-Creative_AI_Track.html",
+            f"{base}/hash/bbb-Abstract-Conference.html"])
 
     def test_neurips_authenticates_only_openreview_pdf_requests(self):
         scraper = NeurIPSScraper()
@@ -1524,6 +1558,56 @@ class StatisticsTests(unittest.TestCase):
 
         self.assertEqual(row["pdfs"], 0)
         self.assertEqual(row["invalid_pdfs"], 1)
+
+    def test_scan_collects_papers_without_a_valid_pdf(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            metadata = root / "metadata/acl"
+            metadata.mkdir(parents=True)
+            pdf = root / "papers/acl/2026/bad.pdf"
+            pdf.parent.mkdir(parents=True)
+            pdf.write_bytes(b"%PDF-1.7\n" + b"x" * 4096)
+            good = root / "papers/acl/2026/good.pdf"
+            good.write_bytes(b"%PDF-1.7\n" + b"x" * 1024 + b"\n%%EOF\n")
+            (metadata / "acl_2026.json").write_text(json.dumps([
+                {"id": "good", "pdf_path": "papers/acl/2026/good.pdf"},
+                {"id": "bad", "pdf_path": "papers/acl/2026/bad.pdf"},
+                {"id": "none"},
+            ]), encoding="utf-8")
+
+            gaps = []
+            scan(root / "metadata", root, pdf_gaps=gaps)
+
+        self.assertEqual(gaps, [("acl", 2026, "bad"), ("acl", 2026, "none")])
+
+    def test_pdf_gap_is_documented_only_by_a_matching_row(self):
+        doc = (
+            "# Known issues\n\n"
+            "## Papers without a valid PDF\n\n"
+            "| Venue | Year | ID | Problem |\n|---|---:|---|---|\n"
+            "| AAMAS | 2023 | `p58` | Missing |\n"
+            "| NeurIPS | 2025 | [`1K28gV5MeF`](https://openreview.net/forum?id=1K28gV5MeF) | Truncated |\n"
+            "| ACL | 1979 | [`P79-1001`](https://aclanthology.org/P79-1001/) | See `P79-1024` |\n"
+            "| AAMAS | 2024 | `other` | See 2023 `p58` |\n"
+            "| EACL | 2003 | `E03-1062` | ACL |\n\n"
+            "## PDFs from a non-official copy\n\n"
+            "| ACL | 1979 | `P79-1024` | arXiv |\n"
+        )
+        gaps = [
+            ("aamas", 2023, "p58"),        # documented
+            ("neurips", 2025, "1K28gV5MeF"), # documented with a link
+            ("aamas", 2024, "p58"),        # same id, other year
+            ("neurips", 2025, "1K28gV5"),  # id prefix only
+            ("acl", 1979, "P79-1024"),     # row in another section
+            ("acl", 2003, "E03-1062"),     # venue mentioned outside the venue column
+        ]
+
+        self.assertEqual(undocumented_pdf_gaps(gaps, doc), gaps[2:])
+
+    def test_pdf_gaps_are_undocumented_without_the_section(self):
+        gaps = [("aamas", 2023, "p58")]
+        self.assertEqual(
+            undocumented_pdf_gaps(gaps, "| AAMAS | 2023 | `p58` |\n"), gaps)
 
 
 if __name__ == "__main__":
