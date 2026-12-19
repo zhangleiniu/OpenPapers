@@ -1,8 +1,20 @@
 # Documentation
 
-- [Installation and configuration](../README.md#quickstart)
+## Using the dataset
+
+- [Current dataset coverage and quality](../statistics.md)
+- [Known issues: paper-level exceptions and uncollected editions](./known-issues.md)
 - [Data schema](./data-schema.md)
+- [Validation and generated statistics](./validation.md)
+
+## Running and maintaining the scrapers
+
+- [Installation and configuration](../README.md#quickstart)
 - [Processing pipeline](./pipeline.md)
+- [Google Cloud / Vertex AI setup](./GOOGLE_CLOUD_SETUP.md)
+
+## Automation
+
 - [Current automation deployment and monitoring](./automation.md)
 - [Automation system development](./automation-system/README.md)
   - [Target architecture](./automation-system/architecture.md)
@@ -10,10 +22,6 @@
   - [Development workflow](./automation-system/development.md)
   - [Local-first decision](./automation-system/local-first-decision.md)
   - [Abandoned design archive](./automation-system/archive/README.md)
-- [Validation and generated statistics](./validation.md)
-- [Google Cloud / Vertex AI setup](./GOOGLE_CLOUD_SETUP.md)
-- [Current dataset coverage and quality](../statistics.md)
-- [Known issues: paper-level exceptions and uncollected editions](./known-issues.md)
 
 ## Venue implementations
 

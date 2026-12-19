@@ -35,8 +35,8 @@ from postprocessing.check_unique_links import (
     find_problems, main as check_unique_links_main,
 )
 from postprocessing.generate_statistics import (
-    format_years, render_readme_coverage, replace_generated_section, scan,
-    undocumented_pdf_gaps,
+    format_years, render, render_readme_coverage, replace_generated_section,
+    scan, undocumented_pdf_gaps,
 )
 from postprocessing.validate_year import validate
 from utils import assign_bibtex, merge_bibtex_extra, parse_bibtex_fields
@@ -1514,6 +1514,14 @@ class StatisticsTests(unittest.TestCase):
         })
         self.assertEqual(rendered, "- **ICML** (2025; provisional: 2026)")
 
+    def test_report_links_known_issues(self):
+        row = dict.fromkeys((
+            "papers", "pdfs", "missing_pdfs", "invalid_pdfs", "missing_abstract",
+            "missing_authors", "missing_bibtex", "duplicate_ids"), 0)
+        rendered = render({"colt": {2026: row}})
+        self.assertIn("[known issues](docs/known-issues.md)",
+                      rendered.split("## Coverage Summary")[0])
+
     def test_generated_section_replacement_requires_markers(self):
         text = "before\n<!-- S -->\nold\n<!-- E -->\nafter\n"
         self.assertEqual(
@@ -1584,14 +1592,15 @@ class StatisticsTests(unittest.TestCase):
         doc = (
             "# Known issues\n\n"
             "## Papers without a valid PDF\n\n"
-            "| Venue | Year | ID | Problem |\n|---|---:|---|---|\n"
-            "| AAMAS | 2023 | `p58` | Missing |\n"
-            "| NeurIPS | 2025 | [`1K28gV5MeF`](https://openreview.net/forum?id=1K28gV5MeF) | Truncated |\n"
-            "| ACL | 1979 | [`P79-1001`](https://aclanthology.org/P79-1001/) | See `P79-1024` |\n"
-            "| AAMAS | 2024 | `other` | See 2023 `p58` |\n"
-            "| EACL | 2003 | `E03-1062` | ACL |\n\n"
+            "| Venue | Year | Paper | Problem |\n|---|---:|---|---|\n"
+            "| AAMAS | 2023 | T<br>`p58` | Missing |\n"
+            "| NeurIPS | 2025 | [T](https://openreview.net/forum?id=1K28gV5MeF)<br>`1K28gV5MeF` | Truncated |\n"
+            "| ACL | 1979 | [T](https://aclanthology.org/P79-1001/)<br>`P79-1001` | See `P79-1024` |\n"
+            "| AAMAS | 2024 | T<br>`other` | See 2023 `p58` |\n"
+            "| EACL | 2003 | T<br>`E03-1062` | ACL |\n"
+            "| ACL | 2003 | `E03-1062` | Old format without a title |\n\n"
             "## PDFs from a non-official copy\n\n"
-            "| ACL | 1979 | `P79-1024` | arXiv |\n"
+            "| ACL | 1979 | T<br>`P79-1024` | arXiv |\n"
         )
         gaps = [
             ("aamas", 2023, "p58"),        # documented
@@ -1607,7 +1616,7 @@ class StatisticsTests(unittest.TestCase):
     def test_pdf_gaps_are_undocumented_without_the_section(self):
         gaps = [("aamas", 2023, "p58")]
         self.assertEqual(
-            undocumented_pdf_gaps(gaps, "| AAMAS | 2023 | `p58` |\n"), gaps)
+            undocumented_pdf_gaps(gaps, "| AAMAS | 2023 | T<br>`p58` |\n"), gaps)
 
 
 if __name__ == "__main__":

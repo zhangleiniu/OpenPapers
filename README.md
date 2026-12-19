@@ -36,6 +36,7 @@ partially included where available.
 - [Quickstart](#quickstart)
 - [Automation](#automation)
 - [Data Structure](#data-structure)
+- [Documentation](#documentation)
 - [Full CLI Reference](#full-cli-reference)
 - [Citation](#citation)
 - [Acknowledgements](#acknowledgements)
@@ -139,6 +140,18 @@ data/
         └── year/
             └── paper_files.pdf
 ```
+
+## Documentation
+
+- [Coverage and quality report](./statistics.md): per-venue and per-year
+  paper, PDF, and metadata counts.
+- [Known issues](./docs/known-issues.md): papers without a valid PDF,
+  replacement PDFs or abstracts, removed or merged records, and uncollected
+  editions.
+- [Data schema](./docs/data-schema.md) and
+  [validation guide](./docs/validation.md).
+- [Documentation index](./docs/index.md): venue pages, pipeline, and
+  automation.
 
 ## Full CLI Reference
 
@@ -297,3 +310,6 @@ websites.
   markdown (fallback) and records the origin in an `abstract_source` field.
   The generated [quality report](./statistics.md) is the source of truth for
   remaining gaps in the canonical dataset.
+- **A few papers lack a valid PDF or carry a caveat.** Each one is listed,
+  with its cause and any known replacement, in
+  [known issues](./docs/known-issues.md).
