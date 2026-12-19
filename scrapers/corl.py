@@ -20,6 +20,7 @@ from bs4 import BeautifulSoup
 from typing import List, Dict, Optional
 
 from .base import BaseScraper
+from .openreview import OpenReviewClient, SITE_BASE
 from utils import parse_bibtex_fields
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,8 @@ class CoRLScraper(BaseScraper):
 
     def __init__(self):
         super().__init__('corl')
+        self._openreview = OpenReviewClient(self.session)
+        self._openreview_papers: Dict[str, Dict] = {}
         # Verified against the PMLR index (2026-10); later years are
         # discovered from the index page.
         self._volume_cache: Dict[int, str] = {
@@ -51,11 +54,42 @@ class CoRLScraper(BaseScraper):
             2025: 'v305',
         }
 
+        # CoRL 2026 accepted papers were released on the official conference
+        # site before the archival PMLR volume.  The conference's accepted
+        # notes are exposed by this invitation and already contain the
+        # camera-ready PDF paths.
+        self._openreview_config = {
+            2026: {
+                'invitation': 'robot-learning.org/CoRL/2026/Conference/-/Submission',
+                'venue_id': 'robot-learning.org/CoRL/2026/Conference',
+                # One accepted note currently has no PDF attachment.  Its
+                # author-hosted arXiv preprint is the permitted fallback.
+                'pdf_fallbacks': {
+                    'S3FVTypVnZ': 'https://arxiv.org/pdf/2611.10061.pdf',
+                },
+            }
+        }
+
     # ------------------------------------------------------------------
     # Public interface
     # ------------------------------------------------------------------
 
     def get_paper_urls(self, year: int) -> List[str]:
+        if year in self._openreview_config:
+            config = self._openreview_config[year]
+            notes = self._openreview.get_notes(
+                config['invitation'], config['venue_id'])
+            for note in notes:
+                paper = self._openreview.note_to_paper(note)
+                fallback = config['pdf_fallbacks'].get(paper['id'])
+                if fallback and not paper.get('pdf_url'):
+                    paper['pdf_url'] = fallback
+                    paper['pdf_source'] = 'arxiv'
+                self._openreview_papers[paper['id']] = paper
+            urls = [paper['openreview_url'] for paper in self._openreview_papers.values()]
+            logger.info("Found %d accepted CoRL %d papers on OpenReview", len(urls), year)
+            return urls
+
         volume = self._get_volume_for_year(year)
         if not volume:
             return []
@@ -72,6 +106,14 @@ class CoRLScraper(BaseScraper):
         return paper_urls
 
     def parse_paper(self, abs_url: str) -> Optional[Dict]:
+        if 'openreview.net/forum?id=' in abs_url:
+            paper_id = abs_url.split('id=', 1)[1].split('&', 1)[0]
+            paper = self._openreview_papers.get(paper_id)
+            if paper is None:
+                logger.warning("No cached OpenReview note for: %s", abs_url)
+                return None
+            return paper.copy()
+
         response = self.session.get(abs_url)
         if not response:
             logger.warning(f"No response for: {abs_url}")
@@ -188,3 +230,10 @@ class CoRLScraper(BaseScraper):
         if fields.get('publisher'):
             extra['organization'] = fields['publisher']
         return extra
+
+    def pdf_request_headers(self, paper: Dict) -> Dict[str, str]:
+        """Use the authenticated OpenReview session for accepted-paper PDFs."""
+        if (paper.get('metadata_source') == 'openreview' and
+                paper.get('pdf_url', '').startswith(SITE_BASE)):
+            return self._openreview.headers
+        return {}

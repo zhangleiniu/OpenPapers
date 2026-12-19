@@ -38,7 +38,8 @@ from scrapers.corl import CoRLScraper
 from scrapers.aamas import AAMASScraper
 from scrapers.ecai import ECAIScraper
 from config import DATA_ROOT, LOG_FILE
-from utils import assign_bibtex, pdf_file_problem, save_papers
+from utils import (assign_bibtex, pdf_file_problem, required_field_missing,
+                   save_papers)
 
 # Configure logging
 logging.basicConfig(
@@ -119,7 +120,8 @@ def completeness_issues(papers, require_pdfs: bool = True,
     if level == "archival":
         required.append("pdf_url")
     issues = {
-        field: sum(1 for paper in papers if not paper.get(field))
+        field: sum(1 for paper in papers
+                   if required_field_missing(paper, field))
         for field in required
     }
     if level == "archival":

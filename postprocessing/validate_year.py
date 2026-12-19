@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import DATA_ROOT, METADATA_DIR  # noqa: E402
-from utils import pdf_file_problem  # noqa: E402
+from utils import pdf_file_problem, required_field_missing  # noqa: E402
 
 _PDF_PROBLEM_ISSUES = {
     "undersized": "undersized_pdf",
@@ -37,7 +37,7 @@ def validate(papers, data_root: Path, level="archival", require_pdfs=None,
         count - 1 for count in ids.values() if count > 1)
     for paper in papers:
         for field in required:
-            if not paper.get(field):
+            if required_field_missing(paper, field):
                 issues[f"missing_{field}"] += 1
         if level == "archival" and paper.get("publication_status") == "provisional":
             issues["provisional"] += 1

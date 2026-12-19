@@ -12,6 +12,8 @@ TACL is a journal: every paper in the yearly volume is included, so there is
 no track filtering and no Gemini/Vertex AI dependency. Front matter is
 excluded by ID (`*.0`, `Q13-1000`) — unlike conference volumes, TACL volumes
 from 2020 on have no front-matter entry, so the first entry is a real paper.
+ACL Anthology erratum records can be archival papers without an abstract; the
+validator treats that specific document type as an allowed metadata exception.
 
 ## Dataset coverage
 

@@ -101,6 +101,21 @@ def pdf_file_problem(path: Path, min_size: int = 0) -> Optional[str]:
     return None
 
 
+def required_field_missing(paper: Dict, field: str) -> bool:
+    """Return whether ``paper`` lacks a required completeness ``field``.
+
+    ACL Anthology erratum records (title ``Erratum: ...``) are archival
+    papers that legitimately have no abstract, so ``abstract`` is optional
+    for them.
+    """
+    if paper.get(field):
+        return False
+    if field == "abstract":
+        title = str(paper.get("title", "")).lstrip().lower()
+        return not title.startswith("erratum:")
+    return True
+
+
 def create_gemini_model(system_prompt: str):
     """Initialize Vertex AI and return a GenerativeModel, or None if not configured.
 

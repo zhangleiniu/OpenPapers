@@ -15,6 +15,7 @@ from scrapers.aaai import AAAIScraper
 from scrapers.acl_anthology import ACLAnthologyScraper
 from scrapers.base import BaseScraper
 from scrapers.colt import COLTScraper
+from scrapers.corl import CoRLScraper
 from scrapers.cvpr import CVPRScraper
 from scrapers.iccv import ICCVScraper
 from scrapers.iclr import ICLRScraper
@@ -292,6 +293,17 @@ class CompletenessTests(unittest.TestCase):
             {"pdf_url": 1, "provisional": 1, "pdf_path": 1})
 
 
+    def test_erratum_without_abstract_is_complete(self):
+        erratum = self._complete_paper()
+        erratum.update(title="Erratum: Title", abstract="", pdf_path="")
+        ordinary = dict(erratum, id="q", title="Title")
+
+        issues = main.completeness_issues(
+            [erratum, ordinary], require_pdfs=False, level="archival")
+
+        self.assertEqual(issues, {"abstract": 1})
+
+
 class SourceLifecycleTests(unittest.TestCase):
     def test_icml_2026_falls_back_to_accepted_openreview_papers(self):
         scraper = ICMLScraper()
@@ -327,6 +339,41 @@ class SourceLifecycleTests(unittest.TestCase):
             paper["pdf_url"],
             "https://openreview.net/pdf/accepted-paper.pdf",
         )
+
+    def test_corl_2026_uses_accepted_openreview_papers_with_arxiv_fallback(self):
+        scraper = CoRLScraper()
+        def note(paper_id, pdf):
+            content = {
+                "title": {"value": f"Paper {paper_id}"},
+                "authors": {"value": ["Ada Lovelace"]},
+                "abstract": {"value": "Abstract"},
+                "venueid": {"value": "robot-learning.org/CoRL/2026/Conference"},
+            }
+            if pdf:
+                content["pdf"] = {"value": f"/pdf/{paper_id}.pdf"}
+            return {"id": paper_id, "content": content}
+
+        with patch.object(
+                scraper._openreview, "get_notes",
+                return_value=[note("withPdf", True), note("S3FVTypVnZ", False)],
+        ) as get_notes:
+            urls = scraper.get_paper_urls(2026)
+
+        get_notes.assert_called_once_with(
+            "robot-learning.org/CoRL/2026/Conference/-/Submission",
+            "robot-learning.org/CoRL/2026/Conference",
+        )
+        with_pdf = scraper.parse_paper(urls[0])
+        fallback = scraper.parse_paper(urls[1])
+        self.assertEqual(with_pdf["publication_status"], "provisional")
+        self.assertEqual(
+            with_pdf["pdf_url"], "https://openreview.net/pdf/withPdf.pdf")
+        self.assertEqual(
+            scraper.pdf_request_headers(with_pdf), scraper._openreview.headers)
+        self.assertEqual(
+            fallback["pdf_url"], "https://arxiv.org/pdf/2611.10061.pdf")
+        self.assertEqual(fallback["pdf_source"], "arxiv")
+        self.assertEqual(scraper.pdf_request_headers(fallback), {})
 
     def test_neurips_without_proceedings_reads_every_openreview_track(self):
         scraper = NeurIPSScraper()
@@ -1357,6 +1404,18 @@ class IndependentValidationTests(unittest.TestCase):
             issues = validate([paper], root, level="metadata", require_pdfs=True)
 
         self.assertEqual(issues, {"truncated_pdf": 1})
+
+    def test_erratum_may_omit_abstract(self):
+        paper = {
+            "id": "p", "title": "Erratum: T", "authors": ["A"], "abstract": "",
+            "year": 2026, "conference": "tacl", "url": "https://x",
+            "bibtex": "@x{p}",
+        }
+        ordinary = dict(paper, id="q", title="T")
+
+        issues = validate([paper, ordinary], Path("."), level="metadata")
+
+        self.assertEqual(issues, {"missing_abstract": 1})
 
     def test_shared_urls_and_dois_are_reported_across_files(self):
         def paper(pid, url, doi):
