@@ -34,6 +34,7 @@ proceedings list the paper, not the withdrawal date or the venue's wording:
 | Withdrawn before acceptance | Not included | Not included |
 | Withdrawn or revoked after acceptance, not in the proceedings | Not included | Included |
 | Withdrawn or retracted, still in the proceedings | Kept | Included |
+| Dropped from the published proceedings, no public explanation | Not included | Included, as `delisted` |
 
 While the proceedings are unpublished, treat the paper as not in them and check
 again once they appear. If the proceedings later drop a paper, remove it from
@@ -45,21 +46,23 @@ with `corpus_status: present`.
 The withdrawn list is in `withdrawn/` under `SCRAPER_DATA_ROOT`:
 
 - `metadata/<venue>/<venue>_<year>.json`: one record per paper;
-- `evidence/<venue>/<year>/<id>.json`: the OpenReview discussion as first
-  captured, never overwritten; and
+- `evidence/<venue>/<year>/`: the OpenReview discussion as first captured
+  (`<id>.json`), or the proceedings listings before and after a delisting,
+  never overwritten; and
 - `papers/<venue>/<year>/<id>.pdf`: the PDF, for local use only.
 
 `python postprocessing/collect_withdrawn.py 2024 2025 2026` lists the ICLR,
 ICML and NeurIPS papers that OpenReview shows as withdrawn or revoked after
 acceptance; `--write` stores them. ICLR goes back to 2018. A rerun refreshes
 records and never drops one. The tool does not check the proceedings and never
-changes the corpus.
+changes the corpus. `delisted` records are not collected by the tool; they are
+written by hand from two dated proceedings listings.
 
 Besides the bibliographic fields, a record has:
 
 | Field | Meaning |
 |---|---|
-| `withdrawal_type` | `withdrawn` or `retracted` by the authors, or `revoked` by the venue, after the OpenReview group. The venues use the first two words differently (ICLR says `withdrawn` even after publication), so they do not show whether the paper was published |
+| `withdrawal_type` | `withdrawn` or `retracted` by the authors, or `revoked` by the venue, after the OpenReview group; or `delisted`: the published proceedings dropped the paper without a public explanation, so who removed it and why are unknown. The venues use the first two words differently (ICLR says `withdrawn` even after publication), so they do not show whether the paper was published |
 | `decision`, `decided_at` | The accept decision and its time (UTC) |
 | `requests` | Each withdrawal request: `requested_at` and the authors' `statement`, verbatim |
 | `approved_at`, `approval_comment` | The venue's approval, where it publishes one |
