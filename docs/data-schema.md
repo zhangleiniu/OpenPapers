@@ -56,7 +56,11 @@ ICML and NeurIPS papers that OpenReview shows as withdrawn or revoked after
 acceptance; `--write` stores them. ICLR goes back to 2018. A rerun refreshes
 records and never drops one. The tool does not check the proceedings and never
 changes the corpus. `delisted` records are not collected by the tool; they are
-written by hand from two dated proceedings listings.
+written by hand from two dated proceedings listings. `revoked` records for
+venues outside OpenReview (CVPR, ICCV, ACL, IJCAI) are also written by hand,
+including dropped papers that the maintainer attributes to the venue: their
+sources are in `observations`, and `notes` says when the venue has given no
+explanation and marks any inferred reason as an inference.
 
 Besides the bibliographic fields, a record has:
 
