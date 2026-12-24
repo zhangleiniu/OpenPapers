@@ -64,14 +64,16 @@ Besides the bibliographic fields, a record has:
 | `requests` | Each withdrawal request: `requested_at` and the authors' `statement`, verbatim |
 | `approved_at`, `approval_comment` | The venue's approval, where it publishes one |
 | `revoked_at`, `revocation_comment` | The venue's desk rejection after acceptance, for `revoked` |
-| `reason_category` | `unstated`, `unclassified` (a statement exists), or a category set by hand |
+| `reason_category` | `unstated`, `unclassified` (a statement exists, in a request or in an observation), or a category set by hand |
 | `confidence` | `confirmed` by OpenReview, or `presumed` |
-| `notes` | Hand-written remarks |
+| `notes` | Hand-written remarks, shown to readers on mustcite.com |
+| `observations` | Hand-written list of `{observed_at, text, url}`: a fact found outside the withdrawal request, the date it was checked (`YYYY-MM-DD`) and its public source. Shown to readers on mustcite.com: quote the authors or the venue, give the date of an event in `text`, and do not infer a reason |
 | `corpus_status` | `present`, `removed` or `absent` in `metadata/`; `corpus_id` and `corpus_url` give the matching record |
 | `first_seen_at`, `last_seen_at` | When the collector first and last found it |
 | `pdf_path`, `pdf_sha256` | The stored PDF |
 
-A rerun keeps hand-set `reason_category`, `confidence` and `notes`.
+A rerun keeps hand-set `reason_category`, `confidence`, `notes` and
+`observations`.
 
 ## BibTeX generation
 

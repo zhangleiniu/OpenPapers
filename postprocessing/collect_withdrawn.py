@@ -36,7 +36,7 @@ API_V1 = "https://api.openreview.net"
 V1_LAST_YEAR = 2023
 PAGE_SIZE = 200
 # Set by a person; a refresh never overwrites them.
-CURATED_FIELDS = ("reason_category", "confidence", "notes")
+CURATED_FIELDS = ("reason_category", "confidence", "notes", "observations")
 
 
 def _utc(milliseconds: Optional[int]) -> Optional[str]:
@@ -104,6 +104,7 @@ def build_record(note: Dict, venue: str, year: int, kind: str) -> Dict:
         "reason_category": "unclassified" if stated else "unstated",
         "confidence": "confirmed",
         "notes": "",
+        "observations": [],
     }
 
 

@@ -109,7 +109,11 @@ class CollectWithdrawnTests(unittest.TestCase):
         self._collect()
         target = self.root / "withdrawn/metadata/icml/icml_2026.json"
         records = json.loads(target.read_text())
+        self.assertEqual(records[0]["observations"], [])
         records[0]["notes"] = "checked by hand"
+        observations = [{"observed_at": "2026-12-24", "text": "Not listed.",
+                         "url": "https://example.org"}]
+        records[0]["observations"] = observations
         target.write_text(json.dumps(records))
         evidence = self.root / "withdrawn/evidence/icml/2026/kept.json"
         first = evidence.read_bytes()
@@ -118,6 +122,7 @@ class CollectWithdrawnTests(unittest.TestCase):
         self.pages["Retracted_Acceptance"] = [note("kept", ACCEPT, reply("Retraction", 9))]
         record = self._collect()["kept"]
         self.assertEqual(record["notes"], "checked by hand")
+        self.assertEqual(record["observations"], observations)
         self.assertEqual(record["corpus_status"], "removed")
         self.assertEqual(evidence.read_bytes(), first)
 
