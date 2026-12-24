@@ -24,6 +24,55 @@ recovered from processed PDF output; `pdf_text` means it was copied from the
 PDF's text layer by hand. Venue scrapers may add fields such as
 `keywords`, `track`, `status`, `issue`, or `section`.
 
+## Withdrawn papers
+
+The corpus follows the published proceedings, so what decides is whether the
+proceedings list the paper, not the withdrawal date or the venue's wording:
+
+| Case | Corpus (`metadata/`) | Withdrawn list (`withdrawn/`) |
+|---|---|---|
+| Withdrawn before acceptance | Not included | Not included |
+| Withdrawn or revoked after acceptance, not in the proceedings | Not included | Included |
+| Withdrawn or retracted, still in the proceedings | Kept | Included |
+
+While the proceedings are unpublished, treat the paper as not in them and check
+again once they appear. If the proceedings later drop a paper, remove it from
+the corpus and keep it in the withdrawn list. Every paper removed or kept under
+this rule has a row in [known issues](known-issues.md#removed-merged-or-questionable-records).
+A kept paper has no special field in `metadata/`; the withdrawn list marks it
+with `corpus_status: present`.
+
+The withdrawn list is in `withdrawn/` under `SCRAPER_DATA_ROOT`:
+
+- `metadata/<venue>/<venue>_<year>.json`: one record per paper;
+- `evidence/<venue>/<year>/<id>.json`: the OpenReview discussion as first
+  captured, never overwritten; and
+- `papers/<venue>/<year>/<id>.pdf`: the PDF, for local use only.
+
+`python postprocessing/collect_withdrawn.py 2024 2025 2026` lists the ICLR,
+ICML and NeurIPS papers that OpenReview shows as withdrawn or revoked after
+acceptance; `--write` stores them. ICLR goes back to 2018. A rerun refreshes
+records and never drops one. The tool does not check the proceedings and never
+changes the corpus.
+
+Besides the bibliographic fields, a record has:
+
+| Field | Meaning |
+|---|---|
+| `withdrawal_type` | `withdrawn` or `retracted` by the authors, or `revoked` by the venue, after the OpenReview group. The venues use the first two words differently (ICLR says `withdrawn` even after publication), so they do not show whether the paper was published |
+| `decision`, `decided_at` | The accept decision and its time (UTC) |
+| `requests` | Each withdrawal request: `requested_at` and the authors' `statement`, verbatim |
+| `approved_at`, `approval_comment` | The venue's approval, where it publishes one |
+| `revoked_at`, `revocation_comment` | The venue's desk rejection after acceptance, for `revoked` |
+| `reason_category` | `unstated`, `unclassified` (a statement exists), or a category set by hand |
+| `confidence` | `confirmed` by OpenReview, or `presumed` |
+| `notes` | Hand-written remarks |
+| `corpus_status` | `present`, `removed` or `absent` in `metadata/`; `corpus_id` and `corpus_url` give the matching record |
+| `first_seen_at`, `last_seen_at` | When the collector first and last found it |
+| `pdf_path`, `pdf_sha256` | The stored PDF |
+
+A rerun keeps hand-set `reason_category`, `confidence` and `notes`.
+
 ## BibTeX generation
 
 `bibtex` is always produced by `utils.assign_bibtex()` from `title`/
