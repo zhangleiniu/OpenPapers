@@ -53,8 +53,11 @@ one daily monitor run, checks the registered sources, and sends change/error
 notifications through TLS SMTP. The agent composition separately applies its
 event-date and run due policies against control state. Exact replay does not repeat the
 daily monitor or its emails. A source error is emailed and the daily claim
-still completes, so one unreachable source does not block later wakes; only an
-interrupted active claim remains ambiguous and blocks work.
+still completes, so one unreachable source does not block later wakes. The
+claim and change hints are saved before any email is sent: a failed email
+fails that one wake (visible in its run record) and is not resent, but does not
+block later wakes. Only an interrupted active claim remains ambiguous and
+blocks work.
 
 The production command now validates the retained baseline v1 boundary plus an
 agent-control v2 marker/config, the exact current control schema, a pinned clean no-remote

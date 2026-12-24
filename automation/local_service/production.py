@@ -682,8 +682,28 @@ class ProductionMonitorEffect:
                 raise ProductionControlError(
                     "production monitor returned an incomplete set"
                 )
+            # A source error is a known outcome, not an ambiguous one, and a
+            # failed email must not wedge every later wake either: record the
+            # hints and complete the claim before notifying. Only an
+            # interrupted monitor run leaves the claim active.
+            record_source_change_hints(
+                journal_path, events, observed_at=observed_at
+            )
+            with sqlite3.connect(journal_path) as journal:
+                cursor = journal.execute(
+                    "UPDATE production_wakeup SET status = 'completed', "
+                    "completed_at = ? WHERE run_date = ? AND status = 'active'",
+                    (_timestamp(observed_at), run_date),
+                )
+                if cursor.rowcount != 1:
+                    raise ProductionControlError("production wakeup claim was lost")
+                journal.commit()
+
+            notification_error: OSError | None = None
             for event in events:
-                if should_notify_source_event(event, completed_targets):
+                if not should_notify_source_event(event, completed_targets):
+                    continue
+                try:
                     self._notifier.send(
                         {
                             **event,
@@ -697,25 +717,14 @@ class ProductionMonitorEffect:
                         configuration=configuration,
                         password=secrets.smtp_password,
                     )
-            # A source error is a known, already-notified outcome, not an
-            # ambiguous one: complete the claim so one unreachable source
-            # (e.g. a venue site under maintenance) cannot wedge every later
-            # wake. Only an interrupted run leaves the claim active.
-            record_source_change_hints(
-                journal_path, events, observed_at=observed_at
-            )
+                except OSError as exc:  # includes smtplib.SMTPException
+                    notification_error = notification_error or exc
+            if notification_error is not None:
+                # Fail this wake so its run record shows the lost email (the
+                # daemon's stderr is discarded); the next wake runs normally.
+                raise notification_error
 
         selection_count = 0
-        if monitor_due:
-            with sqlite3.connect(journal_path) as journal:
-                cursor = journal.execute(
-                    "UPDATE production_wakeup SET status = 'completed', "
-                    "completed_at = ? WHERE run_date = ? AND status = 'active'",
-                    (_timestamp(observed_at), run_date),
-                )
-                if cursor.rowcount != 1:
-                    raise ProductionControlError("production wakeup claim was lost")
-                journal.commit()
         return LocalEffectOutcome(
             LocalEffectStatus.COMPLETED
             if selection_count

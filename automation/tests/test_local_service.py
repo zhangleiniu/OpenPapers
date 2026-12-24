@@ -2,6 +2,7 @@ import ast
 import json
 import os
 import plistlib
+import smtplib
 import sqlite3
 import tempfile
 import unittest
@@ -1016,6 +1017,53 @@ class ProductionControlTests(LocalServiceFixture):
                 "SELECT status FROM production_wakeup"
             ).fetchall()
         self.assertEqual(rows, [("completed",)])
+
+    def test_email_failure_fails_one_wake_without_blocking_later_wakes(self):
+        monitor_calls = []
+        events = [
+            {**event, "venue": venue, "year": 2026, "changed": True,
+             "status": "available"}
+            for event, venue in zip(self._events(), ("tacl", "corl"))
+        ] + list(self._events(changed=False))[2:]
+        notifier = FakeNotifier(
+            error=smtplib.SMTPServerDisconnected("connection closed")
+        )
+        effect = ProductionMonitorEffect(
+            repository_root=ROOT,
+            monitor=lambda *args: monitor_calls.append(args) or events,
+            notifier=notifier,
+        )
+        with self.assertRaises(smtplib.SMTPServerDisconnected):
+            effect.run(
+                state_path=self.config.state_path,
+                execution_root=self.external,
+                scheduled_for=NOW.replace(minute=17),
+                observed_at=NOW,
+            )
+        # One failed email does not stop the remaining ones.
+        self.assertEqual(len(notifier.calls), 2)
+        journal = self.internal / "monitor" / "production-wakeups.sqlite3"
+        with sqlite3.connect(journal) as connection:
+            claims = connection.execute(
+                "SELECT status FROM production_wakeup"
+            ).fetchall()
+            hints = connection.execute(
+                "SELECT venue_id, status FROM production_source_hint "
+                "ORDER BY venue_id"
+            ).fetchall()
+        self.assertEqual(claims, [("completed",)])
+        self.assertEqual(hints, [("corl", "pending"), ("tacl", "pending")])
+
+        later = NOW.replace(hour=NOW.hour + 1)
+        replay = effect.run(
+            state_path=self.config.state_path,
+            execution_root=self.external,
+            scheduled_for=later.replace(minute=17),
+            observed_at=later,
+        )
+        self.assertEqual(replay.status, LocalEffectStatus.NO_DUE_WORK)
+        self.assertEqual(len(monitor_calls), 1)
+        self.assertEqual(len(notifier.calls), 2)
 
     def test_interrupted_monitor_retains_ambiguity_and_blocks_effect_replay(self):
         calls = []
