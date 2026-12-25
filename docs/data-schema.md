@@ -34,7 +34,7 @@ proceedings list the paper, not the withdrawal date or the venue's wording:
 | Withdrawn before acceptance | Not included | Not included |
 | Withdrawn or revoked after acceptance, not in the proceedings | Not included | Included |
 | Withdrawn or retracted, still in the proceedings | Kept | Included |
-| Dropped from the published proceedings, or accepted, left out of them and removed from the conference website; no public explanation | Not included | Included, as `delisted` |
+| Dropped from the published proceedings, or accepted, left out of them and removed from the conference website (its page or its entry in the accepted-paper list); no public explanation | Not included | Included, as `delisted` |
 
 While the proceedings are unpublished, treat the paper as not in them and check
 again once they appear. If the proceedings later drop a paper, remove it from
@@ -58,9 +58,12 @@ records and never drops one. The tool does not check the proceedings and never
 changes the corpus. `delisted` records are not collected by the tool; they are
 written by hand from dated public sources: the paper left the proceedings
 listing, its page and PDF there were taken down, or it was listed as accepted
-but is not in the proceedings and its page on the conference website is gone.
+but is not in the proceedings and the conference website removed its page or
+its entry in the accepted-paper list (a dated earlier version of the list, such
+as one in the website's public repository, shows the entry).
 In the last case `notes` says so, because the paper may never have been in the
-proceedings; a paper that is only missing from them is not enough. Records for venues that do not
+proceedings; a paper that is only missing from them is not enough, and neither is a list
+entry that was only retitled. Records for venues that do not
 publish on OpenReview, such as AAAI, ACL and CVPR, are also written by hand,
 including dropped papers that the maintainer attributes to the venue: their
 sources are in `observations`, and `notes` says when the venue has given no
@@ -71,7 +74,7 @@ Besides the bibliographic fields, a record has:
 
 | Field | Meaning |
 |---|---|
-| `withdrawal_type` | `withdrawn` or `retracted` by the authors, or `revoked` by the venue, after the OpenReview group; or `delisted`: the published proceedings dropped the paper, or it was accepted but is not in them and was removed from the conference website, without a public explanation, so who removed it and why are unknown. The venues use the first two words differently (ICLR says `withdrawn` even after publication), so they do not show whether the paper was published |
+| `withdrawal_type` | `withdrawn` or `retracted` by the authors, or `revoked` by the venue, after the OpenReview group; or `delisted`: the published proceedings dropped the paper, or it was accepted but is not in them and was removed from the conference website (its page or its entry in the accepted-paper list), without a public explanation, so who removed it and why are unknown. The venues use the first two words differently (ICLR says `withdrawn` even after publication), so they do not show whether the paper was published |
 | `decision`, `decided_at` | The accept decision and its time (UTC) |
 | `requests` | Each withdrawal request: `requested_at` and the authors' `statement`, verbatim |
 | `approved_at`, `approval_comment` | The venue's approval, where it publishes one |
