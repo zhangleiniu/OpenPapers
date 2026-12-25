@@ -34,6 +34,7 @@ from postprocessing.backfill_missing_metadata_fields import enrich_papers
 from postprocessing.check_unique_links import (
     find_problems, main as check_unique_links_main,
 )
+from postprocessing.aaai_issues import missing_issues
 from postprocessing.generate_statistics import (
     format_years, render, render_readme_coverage, replace_generated_section,
     scan, undocumented_pdf_gaps,
@@ -1401,6 +1402,145 @@ class MonitorTests(unittest.TestCase):
             self.assertNotEqual(first, second)
             self.assertEqual(Path(first).read_bytes(), b"first")
             self.assertEqual(Path(second).read_bytes(), b"second")
+
+
+class AAAIIssueTests(unittest.TestCase):
+    ISSUE_URL = "https://ojs.aaai.org/index.php/AAAI/issue/view/554"
+    ISSUE_PAGE = (
+        b'<div class="sections"><div class="section">'
+        b"<h2>AAAI Technical Track on  Machine Learning II</h2><ul><li>"
+        b'<h3 class="title"><a href="https://ojs.aaai.org/index.php/AAAI/'
+        b'article/view/26074">T</a></h3></li></ul></div></div>')
+    CHALLENGE = (b'<title>Making sure you&#39;re not a bot!</title>'
+                 b'<link href="/.within.website/x/xess/xess.min.css">')
+
+    def setUp(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        self.cache = Path(temp_dir.name)
+        for name in ("pages", "tracks"):
+            patcher = patch(f"scrapers.aaai._{name.upper()}_CACHE",
+                            self.cache / f"aaai_{name}.json")
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        with patch("scrapers.aaai.create_gemini_model", return_value=None):
+            self.scraper = AAAIScraper()
+        self.scraper.session = Mock()
+        self.scraper.track_model = Mock()
+        self.scraper.track_model.generate_content.return_value = Mock(
+            text=json.dumps({"tracks": [{
+                "name": "AAAI Technical Track on Machine Learning II",
+                "is_regular_paper": True}]}))
+
+    def collect(self):
+        issues = [{"title": "AAAI-23 Technical Tracks 7", "url": self.ISSUE_URL,
+                   "series": "Vol. 37 No. 7"}]
+        with patch.object(self.scraper, "_get_issues_for_year", return_value=issues):
+            return self.scraper.get_paper_urls(2023)
+
+    def test_bibtex_fields_come_from_the_article_page(self):
+        def extra(*tags):
+            return self.scraper._extract_bibtex_extra(BeautifulSoup("".join(
+                f'<meta name="citation_{k}" content="{v}"/>' for k, v in tags),
+                "html.parser"))
+        ids = (("volume", "37"), ("issue", "7"), ("doi", "10.1609/aaai.v37i7.26074"))
+        base = {"volume": "37", "number": "7", "doi": "10.1609/aaai.v37i7.26074"}
+        self.assertEqual(
+            extra(*ids, ("firstpage", "8940"), ("lastpage", "8948")),
+            {**base, "pages": "8940–8948"})
+        self.assertEqual(extra(*ids), base)
+
+    def test_section_label_matches_despite_whitespace(self):
+        self.scraper.session.get.return_value = Mock(content=self.ISSUE_PAGE)
+        self.assertEqual(self.collect(), [
+            "https://ojs.aaai.org/index.php/AAAI/article/view/26074"])
+
+    def test_unreadable_issue_fails_and_is_not_cached(self):
+        for response in (None, Mock(content=self.CHALLENGE), Mock(content=b"")):
+            with self.subTest(response=response):
+                self.scraper.session.get.return_value = response
+                with self.assertRaisesRegex(RuntimeError, "Vol. 37 No. 7"):
+                    self.collect()
+                self.assertFalse((self.cache / "aaai_tracks.json").exists())
+
+    def test_unlabelled_section_fails_and_is_not_cached(self):
+        self.scraper.session.get.return_value = Mock(content=self.ISSUE_PAGE)
+        self.scraper.track_model.generate_content.return_value = Mock(
+            text='{"tracks": []}')
+        with self.assertRaises(RuntimeError):
+            self.collect()
+        self.assertFalse((self.cache / "aaai_tracks.json").exists())
+
+    def test_unreadable_archive_keeps_the_issue_cache(self):
+        cache = self.cache / "aaai_pages.json"
+        cache.write_text('{"first_issue_url": "x", "issues": []}')
+        self.scraper.session.get.return_value = Mock(content=self.CHALLENGE)
+        with self.assertRaises(RuntimeError):
+            self.scraper.get_paper_urls(2023)
+        self.assertEqual(cache.read_text(), '{"first_issue_url": "x", "issues": []}')
+
+    def test_archive_refresh_stops_at_the_last_page(self):
+        def page(number, more):
+            return Mock(content=(
+                '<div class="page_issue_archive"><ul class="issues_archive"><li>'
+                '<div class="obj_issue_summary"><h2><a class="title" '
+                f'href="u{number}">AAAI-23 Technical Tracks {number}</a>'
+                f'<div class="series">Vol. 37 No. {number}</div></h2></div>'
+                '</li></ul><div class="cmp_pagination">'
+                + ('<a class="next" href="x">Next</a>' if more else "")
+                + "</div></div>").encode())
+        self.scraper.issue_model = Mock()
+        self.scraper.issue_model.generate_content.return_value = Mock(
+            text=json.dumps({"issues": [
+                {"title": f"AAAI-23 Technical Tracks {n}", "is_main_aaai": True}
+                for n in (1, 2)]}))
+
+        self.scraper.session.get.side_effect = [page(2, True), page(1, False), None]
+        with patch("scrapers.aaai.time.sleep"):
+            cache = self.scraper._refresh_pages_cache({}, "u2")
+            self.assertEqual([i["url"] for i in cache["issues"]], ["u2", "u1"])
+
+            (self.cache / "aaai_pages.json").unlink()
+            self.scraper.session.get.side_effect = [page(2, True), None]
+            with self.assertRaises(RuntimeError):
+                self.scraper._refresh_pages_cache({}, "u2")
+        self.assertFalse((self.cache / "aaai_pages.json").exists())
+
+    def test_failed_issue_labelling_is_not_defaulted(self):
+        with self.assertRaises(RuntimeError):
+            self.scraper._label_issues_inplace(
+                [{"title": "AAAI-27 Technical Tracks 1", "inferred_year": 2027}])
+
+    @staticmethod
+    def papers(volume, *numbers):
+        return [{"issue": f"Vol. {volume} No. {n}: T"} for n in numbers]
+
+    def test_missing_issue_numbers(self):
+        self.assertEqual(missing_issues(self.papers(37, 1, 2, 5), 2023),
+                         [(37, 3), (37, 4)])
+        self.assertEqual(missing_issues(self.papers(33, "01"), 2019), [])
+        # Vol. 34 No. 8 holds IAAI papers only.
+        self.assertEqual(
+            missing_issues(self.papers(34, 1, 2, 3, 4, 5, 6, 7, 9), 2020), [])
+
+    def test_cached_issue_list_reveals_a_missing_last_issue(self):
+        def issue(number, main=True):
+            return {"url": f"u{number}", "series": f"Vol. 40 No. {number}",
+                    "inferred_year": 2026, "is_main_aaai": main}
+        (self.cache / "aaai_pages.json").write_text(json.dumps(
+            {"issues": [issue(1), issue(2), issue(3), issue(4, main=False)]}))
+        (self.cache / "aaai_tracks.json").write_text(json.dumps(
+            {"u3": {"tracks": [{"name": "IAAI", "is_regular_paper": False}]}}))
+        self.assertEqual(
+            missing_issues(self.papers(40, 1), 2026, self.cache), [(40, 2)])
+
+    def test_validation_reports_missing_issues(self):
+        papers = [dict(p, id=str(i), title="T", authors=["A"], year=2023,
+                       conference="aaai", url="https://x", bibtex="@x{p}",
+                       abstract="A")
+                  for i, p in enumerate(self.papers(37, 1, 3))]
+        self.assertEqual(validate(papers, self.cache, level="metadata"),
+                         {"missing_issues": 1})
 
 
 class IndependentValidationTests(unittest.TestCase):

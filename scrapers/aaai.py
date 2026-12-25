@@ -8,7 +8,7 @@ from typing import List, Dict, Optional
 
 from .base import BaseScraper
 from config import CACHE_DIR
-from utils import create_gemini_model, llm_json_config, parse_bibtex_fields
+from utils import create_gemini_model, llm_json_config
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +18,12 @@ _TRACKS_CACHE = CACHE_DIR / "aaai_tracks.json"  # per-issue section labels
 
 # ── Archive base URL ──────────────────────────────────────────────────────────
 _ARCHIVE_BASE = "https://ojs.aaai.org/index.php/AAAI/issue/archive"
+
+# ── Bot challenge ─────────────────────────────────────────────────────────────
+# ojs.aaai.org serves an Anubis challenge page, with HTTP 200, to browser-like
+# User-Agents. A plain client User-Agent gets the real pages.
+_USER_AGENT = "paper-metadata-client/1.0"
+_CHALLENGE_MARKER = b"/.within.website/"
 
 # ── System prompt: issue-level classification ─────────────────────────────────
 _ISSUE_SYSTEM_PROMPT = """\
@@ -85,17 +91,36 @@ Schema:
 """
 
 
+def _normalize_name(name: str) -> str:
+    """Collapse whitespace runs, which the LLM does not echo back reliably.
+
+    AAAI-23 has "AAAI Technical Track on  Machine Learning II" with two
+    spaces; an exact comparison drops the whole section.
+    """
+    return " ".join(name.split())
+
+
 class AAAIScraper(BaseScraper):
     """AAAI conference scraper with dynamic issue discovery and LLM-based filtering."""
 
     NAME = "AAAI"
     BASE_URL = "https://aaai.org/"
-    REQUEST_DELAY = 0.2
+    # Bursts of requests get the client blocked (403) for a while.
+    REQUEST_DELAY = 3.0
 
     def __init__(self):
         super().__init__('aaai')
+        self.session.session.headers['User-Agent'] = _USER_AGENT
         self.issue_model = create_gemini_model(_ISSUE_SYSTEM_PROMPT)
         self.track_model = create_gemini_model(_TRACK_SYSTEM_PROMPT)
+
+    def _get(self, url: str, **kwargs):
+        """Fetch ``url``; return None on failure, including a challenge page."""
+        response = self.session.get(url, **kwargs)
+        if response and _CHALLENGE_MARKER in response.content:
+            logger.error(f"Bot challenge page instead of content: {url}")
+            return None
+        return response
 
     # ──────────────────────────────────────────────────────────────────────────
     # Public interface
@@ -109,6 +134,9 @@ class AAAIScraper(BaseScraper):
           2. For each relevant issue, ensure its sections are labelled in
              aaai_tracks.json.
           3. Collect paper URLs from sections marked is_regular_paper=true.
+
+        Raises RuntimeError if any relevant issue cannot be read or labelled,
+        so that a run never silently omits a whole issue.
         """
         logger.info(f"Getting AAAI {year} paper URLs...")
 
@@ -122,18 +150,30 @@ class AAAIScraper(BaseScraper):
 
         # ── Steps 2 & 3: section filtering + paper URL extraction ─────────────
         all_paper_urls: List[str] = []
+        failed_issues: List[str] = []
         for issue in relevant_issues:
             issue_url = issue["url"]
             logger.info(f"Processing issue: {issue['title']}")
 
             regular_sections = self._get_regular_sections(issue_url)
             if regular_sections is None:
-                logger.warning(f"  Could not determine sections for {issue_url}, skipping.")
+                failed_issues.append(f"{issue.get('series')} ({issue_url})")
+                continue
+            if not regular_sections:
+                logger.info("  → no regular sections")
                 continue
 
             paper_urls = self._extract_paper_links_for_sections(issue_url, regular_sections)
+            if not paper_urls:
+                failed_issues.append(f"{issue.get('series')} ({issue_url})")
+                continue
             logger.info(f"  → {len(paper_urls)} papers from {len(regular_sections)} regular sections")
             all_paper_urls.extend(paper_urls)
+
+        if failed_issues:
+            raise RuntimeError(
+                f"AAAI {year}: could not collect {len(failed_issues)} issue(s): "
+                + "; ".join(failed_issues))
 
         logger.info(f"Total papers found for AAAI {year}: {len(all_paper_urls)}")
         return all_paper_urls
@@ -141,7 +181,7 @@ class AAAIScraper(BaseScraper):
     def parse_paper(self, url: str) -> Optional[Dict]:
         """Parse a single AAAI paper page."""
         try:
-            response = self.session.get(url)
+            response = self._get(url)
             if not response:
                 return None
 
@@ -169,7 +209,7 @@ class AAAIScraper(BaseScraper):
                 'pdf_url':  pdf_url,
                 'publication_status': 'archival',
             }
-            extra = self._fetch_bibtex_extra(soup, url)
+            extra = self._extract_bibtex_extra(soup)
             if extra:
                 paper['bibtex_extra'] = extra
             logger.debug(f"Parsed: {title!r} ({len(authors)} authors)")
@@ -189,7 +229,9 @@ class AAAIScraper(BaseScraper):
 
         # Check freshness: compare the first live issue URL against cache.
         live_first_url = self._fetch_first_issue_url()
-        if live_first_url and cache.get("first_issue_url") == live_first_url:
+        if not live_first_url:
+            raise RuntimeError(f"Could not read the AAAI archive page {_ARCHIVE_BASE}")
+        if cache.get("first_issue_url") == live_first_url:
             logger.info("aaai_pages.json is up to date.")
         else:
             logger.info("aaai_pages.json is stale or missing — refreshing...")
@@ -203,7 +245,7 @@ class AAAIScraper(BaseScraper):
     def _fetch_first_issue_url(self) -> Optional[str]:
         """Fetch the very first issue URL on archive page 1 (freshness sentinel)."""
         try:
-            resp = self.session.get(_ARCHIVE_BASE)
+            resp = self._get(_ARCHIVE_BASE)
             if not resp:
                 return None
             soup = BeautifulSoup(resp.content, "html.parser")
@@ -229,9 +271,11 @@ class AAAIScraper(BaseScraper):
         while not stop:
             page_url = _ARCHIVE_BASE if page == 1 else f"{_ARCHIVE_BASE}/{page}"
             logger.info(f"  Fetching archive page {page}: {page_url}")
-            resp = self.session.get(page_url)
+            resp = self._get(page_url)
             if not resp:
-                break
+                # Saving a partial list would hide the unread issues for good:
+                # the next refresh stops at the first issue already cached.
+                raise RuntimeError(f"Could not read AAAI archive page {page_url}")
 
             soup = BeautifulSoup(resp.content, "html.parser")
             ul = soup.select_one("div.page_issue_archive ul.issues_archive")
@@ -269,6 +313,8 @@ class AAAIScraper(BaseScraper):
                 })
 
             new_issues.extend(batch)
+            if not soup.select_one("div.cmp_pagination a.next"):
+                stop = True   # last page; the one after it answers 404
             if not stop:
                 page += 1
                 time.sleep(0.4)
@@ -291,13 +337,11 @@ class AAAIScraper(BaseScraper):
         """
         Call LLM to set is_main_aaai on each issue dict.
         Batches by inferred_year so the LLM has clear year context.
-        Mutates issues in-place.
+        Mutates issues in-place. Raises RuntimeError if an issue gets no label,
+        because a cached default would exclude it permanently.
         """
         if not self.issue_model:
-            logger.error("Issue model not initialised — cannot label issues.")
-            for i in issues:
-                i["is_main_aaai"] = False
-            return
+            raise RuntimeError("Issue model not initialised — cannot label issues.")
 
         # Group by inferred_year so each LLM call targets one year
         from collections import defaultdict
@@ -308,15 +352,18 @@ class AAAIScraper(BaseScraper):
         for year, group in by_year.items():
             result = self._auto_label_issues(year, group)
             if result is None:
-                logger.warning(f"  LLM labelling failed for year={year}; defaulting to False")
-                for i in group:
-                    i["is_main_aaai"] = False
-                continue
+                raise RuntimeError(f"LLM issue labelling failed for year={year}")
 
             # Map label back by title
-            label_map = {item["title"]: item["is_main_aaai"] for item in result}
+            label_map = {
+                _normalize_name(item["title"]): item["is_main_aaai"]
+                for item in result
+            }
             for issue in group:
-                issue["is_main_aaai"] = label_map.get(issue["title"], False)
+                label = label_map.get(_normalize_name(issue["title"]))
+                if not isinstance(label, bool):
+                    raise RuntimeError(f"LLM returned no label for {issue['title']!r}")
+                issue["is_main_aaai"] = label
                 logger.debug(f"  {'✓' if issue['is_main_aaai'] else '✗'} {issue['title']}")
 
     def _auto_label_issues(self, year: Optional[int], issues: List[Dict]) -> Optional[List[Dict]]:
@@ -354,12 +401,19 @@ class AAAIScraper(BaseScraper):
         if issue_url not in tracks_cache:
             logger.info(f"  Labelling sections for {issue_url}...")
             section_names = self._fetch_section_names(issue_url)
-            if section_names is None:
+            if not section_names:
+                logger.error(f"  No sections found on {issue_url}")
                 return None
 
             labelled = self._auto_label_tracks(issue_url, section_names)
             if labelled is None:
-                logger.warning(f"  Track labelling failed for {issue_url}; skipping.")
+                logger.error(f"  Track labelling failed for {issue_url}")
+                return None
+            labelled_names = {_normalize_name(t["name"]) for t in labelled}
+            unlabelled = [n for n in section_names
+                          if _normalize_name(n) not in labelled_names]
+            if unlabelled:
+                logger.error(f"  No label returned for sections {unlabelled} of {issue_url}")
                 return None
 
             tracks_cache[issue_url] = {"tracks": labelled}
@@ -374,7 +428,7 @@ class AAAIScraper(BaseScraper):
     def _fetch_section_names(self, issue_url: str) -> Optional[List[str]]:
         """Fetch an issue page and return the list of section (track) names."""
         try:
-            resp = self.session.get(issue_url)
+            resp = self._get(issue_url)
             if not resp:
                 return None
             soup = BeautifulSoup(resp.content, "html.parser")
@@ -426,7 +480,7 @@ class AAAIScraper(BaseScraper):
         Fetch issue page and collect paper URLs only from sections in regular_sections.
         """
         try:
-            resp = self.session.get(issue_url)
+            resp = self._get(issue_url)
             if not resp:
                 return []
             soup = BeautifulSoup(resp.content, "html.parser")
@@ -436,14 +490,14 @@ class AAAIScraper(BaseScraper):
             if not sections_div:
                 return []
 
-            regular_set = set(regular_sections)
+            regular_set = {_normalize_name(name) for name in regular_sections}
 
             for section_div in sections_div.find_all("div", class_="section"):
                 h2 = section_div.find("h2")
                 if not h2:
                     continue
                 track_title = h2.get_text(strip=True)
-                if track_title not in regular_set:
+                if _normalize_name(track_title) not in regular_set:
                     logger.debug(f"  Skipping section: {track_title}")
                     continue
 
@@ -591,32 +645,21 @@ class AAAIScraper(BaseScraper):
         m = re.search(r'/article/view/(\d+)', url)
         return m.group(1) if m else url.split('/')[-1]
 
-    def _fetch_bibtex_extra(self, soup: BeautifulSoup, page_url: str) -> Dict[str, str]:
-        """Fetch the OJS citation-style-language plugin's BibTeX export for
-        volume/number/pages/doi our generic template doesn't have.
+    def _extract_bibtex_extra(self, soup: BeautifulSoup) -> Dict[str, str]:
+        """Read volume/number/pages/doi from the article page's citation tags.
 
-        AAAI's OJS instance models the proceedings as a journal, so its
-        export is `@article` with `journal`/`number` fields; we only reuse
-        the bibliographic fields (not the entry type or `journal`/`booktitle`)
-        so the paper still renders as our uniform `@inproceedings`. One extra
-        request per paper.
+        They match the citation-style-language BibTeX export, which the site
+        limits to a few requests before answering 429.
         """
-        bib_link = soup.find(
-            "a", href=re.compile(r"citationstylelanguage/download/bibtex"))
-        if not bib_link or not bib_link.get("href"):
-            return {}
-        bib_url = urljoin(page_url, bib_link["href"])
-        response = self.session.get(bib_url, quiet_404=True)
-        if not response:
-            return {}
-        fields = parse_bibtex_fields(response.text)
-        extra = {}
-        if fields.get('volume'):
-            extra['volume'] = fields['volume']
-        if fields.get('number'):
-            extra['number'] = fields['number']
-        if fields.get('pages'):
-            extra['pages'] = fields['pages']
-        if fields.get('doi'):
-            extra['doi'] = fields['doi']
-        return extra
+        def meta(name: str) -> str:
+            tag = soup.find("meta", attrs={"name": f"citation_{name}"})
+            return (tag.get("content") or "").strip() if tag else ""
+
+        first, last = meta("firstpage"), meta("lastpage")
+        extra = {
+            "volume": meta("volume"),
+            "number": meta("issue"),
+            "pages": f"{first}–{last}" if first and last else first,
+            "doi": meta("doi"),
+        }
+        return {key: value for key, value in extra.items() if value}

@@ -4,7 +4,8 @@ The metadata and PDF trees are the source of truth.  The generated Markdown is
 deterministic: use ``--write`` to update it and ``--check`` in automation to
 fail when the tracked report or README coverage summary is stale.  ``--check``
 also fails when a paper without a valid PDF has no row in the "Papers without
-a valid PDF" table of ``docs/known-issues.md``.
+a valid PDF" table of ``docs/known-issues.md``, or when a whole AAAI issue is
+missing.
 """
 
 import argparse
@@ -16,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import DATA_ROOT, METADATA_DIR  # noqa: E402
+from postprocessing.aaai_issues import missing_issues  # noqa: E402
 from utils import pdf_file_problem  # noqa: E402
 
 NAMES = {
@@ -41,11 +43,13 @@ def _pdf_file(data_root, pdf_path):
     return data_root / relative
 
 
-def scan(metadata_root: Path, data_root: Path, pdf_gaps: list | None = None):
+def scan(metadata_root: Path, data_root: Path, pdf_gaps: list | None = None,
+         issue_gaps: list | None = None):
     """Count quality fields per venue-year.
 
     When ``pdf_gaps`` is given, ``(venue, year, id)`` of every paper without a
-    valid PDF is appended to it.
+    valid PDF is appended to it. When ``issue_gaps`` is given, ``(venue, year,
+    volume, number)`` of every missing AAAI issue is appended to it.
     """
     stats = {}
     errors = []
@@ -60,6 +64,10 @@ def scan(metadata_root: Path, data_root: Path, pdf_gaps: list | None = None):
             errors.append(f"{path}: {exc}")
             continue
 
+        if conf == "aaai" and issue_gaps is not None:
+            issue_gaps.extend(
+                (conf, year, volume, number) for volume, number
+                in missing_issues(papers, year, data_root / "cache"))
         row = Counter(papers=len(papers))
         row["provisional_papers"] = sum(
             paper.get("publication_status") == "provisional" for paper in papers)
@@ -225,9 +233,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     pdf_gaps = []
+    issue_gaps = []
     try:
         stats = scan(args.metadata_root, args.data_root,
-                     pdf_gaps if args.check or args.write else None)
+                     pdf_gaps if args.check or args.write else None,
+                     issue_gaps)
     except RuntimeError as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -255,6 +265,9 @@ def main(argv=None):
     gap_message = (
         f"{len(undocumented)} paper(s) without a valid PDF have no row under "
         f"'{PDF_GAPS_HEADING}' in {known_issues}:{gap_report}")
+    issue_message = "Missing whole issues:" + "".join(
+        f"\n  {NAMES[conf]} {year} Vol. {volume} No. {number}"
+        for conf, year, volume, number in issue_gaps)
     try:
         readme_rendered = replace_generated_section(
             readme.read_text(encoding="utf-8"), README_START, README_END,
@@ -269,6 +282,8 @@ def main(argv=None):
         print(f"Updated coverage in {readme}")
         if undocumented:
             print(f"Warning: {gap_message}", file=sys.stderr)
+        if issue_gaps:
+            print(f"Warning: {issue_message}", file=sys.stderr)
     elif args.check:
         stale = False
         if not target.is_file() or target.read_text(encoding="utf-8") != rendered:
@@ -279,6 +294,9 @@ def main(argv=None):
             stale = True
         if undocumented:
             print(gap_message, file=sys.stderr)
+            stale = True
+        if issue_gaps:
+            print(issue_message, file=sys.stderr)
             stale = True
         if stale:
             return 1

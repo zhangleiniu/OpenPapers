@@ -43,12 +43,27 @@ directly and rerun — cached entries are used as-is.
 | `issue` | Issue title (e.g. `Vol. 38 No. 16: AAAI-24 Technical Tracks`) |
 | `section` | Section/track name within the issue |
 | `pdf_url` | ✓ |
-| `bibtex_extra` | volume/number/pages/doi fetched from the OJS citation-style-language BibTeX export (one extra request). AAAI's OJS models proceedings as a journal and exports `@article`; we keep the fields but not the entry type, so the paper still renders as our uniform `@inproceedings` — see [data-schema.md](data-schema.md#bibtex-generation) |
+| `bibtex_extra` | volume/number/pages/doi from the article page's `citation_*` meta tags. They match the OJS BibTeX export, which the site limits to a few requests. The paper renders as our uniform `@inproceedings` — see [data-schema.md](data-schema.md#bibtex-generation) |
 
 ## Scraper notes
 
 - **LLM classification**: Gemini classifies issues and sections, so results
   can vary between runs. If a paper count differs from an earlier download,
   compare the classification caches.
-- **504 timeouts**: `ojs.aaai.org` can time out on large issue pages (260+
-  papers), and that run loses the whole section. A rerun usually recovers it.
+- **Unreadable issues stop the run**: `ojs.aaai.org` can time out on large
+  issue pages (260+ papers). If an archive page or a relevant issue cannot be
+  read or labelled, the scraper raises an error naming it and caches nothing
+  for it; rerun to continue.
+- **Section names are matched with whitespace collapsed**: some names contain
+  double spaces (`AAAI Technical Track on  Machine Learning II`), which the
+  LLM may not echo back.
+- **Bot challenge and rate limits**: the site serves an Anubis challenge page,
+  with HTTP 200, to browser-like User-Agents, so this scraper sends a plain
+  client User-Agent and treats a challenge page as a failed request. Bursts
+  of requests lead to 429 and then to a temporary 403 block, so requests start
+  at least 3 seconds apart (two requests per paper).
+- **Missing-issue check**: `validate_year.py` and
+  `generate_statistics.py --check` fail when an issue number is absent, or when
+  the caches list a main-conference issue the corpus lacks. Issues without
+  main-conference papers are recognized from `aaai_tracks.json`; add one that
+  was never labelled to `EXCLUDED_ISSUES` in `postprocessing/aaai_issues.py`.

@@ -64,4 +64,5 @@ python postprocessing/generate_statistics.py --check
 
 The check also requires a matching venue, year and record ID in the
 [PDF exceptions table](known-issues.md#papers-without-a-valid-pdf) for every
-paper without a valid PDF.
+paper without a valid PDF. It also fails when a whole AAAI issue is missing, as
+does `validate_year.py` (`missing_issues`); see [AAAI](aaai.md#scraper-notes).

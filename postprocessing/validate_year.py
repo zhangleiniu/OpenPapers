@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import DATA_ROOT, METADATA_DIR  # noqa: E402
+from postprocessing.aaai_issues import missing_issues  # noqa: E402
 from utils import pdf_file_problem, required_field_missing  # noqa: E402
 
 _PDF_PROBLEM_ISSUES = {
@@ -35,6 +36,11 @@ def validate(papers, data_root: Path, level="archival", require_pdfs=None,
     ids = Counter(paper.get("id") for paper in papers if paper.get("id"))
     issues["duplicate_ids"] = sum(
         count - 1 for count in ids.values() if count > 1)
+    aaai_years = {paper.get("year") for paper in papers
+                  if paper.get("conference") == "aaai"}
+    issues["missing_issues"] = sum(
+        len(missing_issues(papers, year, data_root / "cache"))
+        for year in aaai_years)
     for paper in papers:
         for field in required:
             if required_field_missing(paper, field):

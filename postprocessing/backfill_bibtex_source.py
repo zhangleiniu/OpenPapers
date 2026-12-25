@@ -12,7 +12,7 @@ has nothing to enrich from without a network round-trip per paper.
 Reuses each scraper's already-implemented extraction method rather than
 duplicating parsing logic:
 
-  - ACL/EMNLP/NAACL, ICML/AISTATS/COLT/UAI:
+  - AAAI, ACL/EMNLP/NAACL, ICML/AISTATS/COLT/UAI:
       one request per paper (fetch the paper page, parse its embedded
       citation block)
   - CVPR/ICCV:
@@ -20,7 +20,7 @@ duplicating parsing logic:
       URLs), not per paper — the CVF year-listing page embeds every paper's
       full BibTeX inline already, so scraper.fetch_bibtex_extra_by_id(year)
       gets the whole year in one shot instead of one request per paper
-  - JMLR, IJCAI, AAAI:
+  - JMLR, IJCAI:
       two requests (fetch the paper page to find the BibTeX/bib link, then
       fetch that link)
   - NeurIPS:
@@ -131,7 +131,7 @@ def _fetch_via_page(scraper, paper, extract):
 
 
 _PAGE_BASED_CONFERENCES = {
-    "acl", "emnlp", "naacl", "icml", "aistats", "colt", "uai",
+    "aaai", "acl", "emnlp", "naacl", "icml", "aistats", "colt", "uai",
 }
 
 # These conferences' scrapers expose fetch_bibtex_extra_by_id(year) — one
@@ -152,7 +152,7 @@ def _build_fetchers(scrapers):
             continue
         if conf in _PAGE_BASED_CONFERENCES:
             fetchers[conf] = (lambda p, s=s: _fetch_via_page(s, p, s._extract_bibtex_extra))
-        elif conf in ("jmlr", "ijcai", "aaai"):
+        elif conf in ("jmlr", "ijcai"):
             fetchers[conf] = (lambda p, s=s:
                                _fetch_via_page(s, p, lambda soup: s._fetch_bibtex_extra(soup, p["url"])))
         elif conf == "eccv":

@@ -11,7 +11,7 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | NeurIPS | 1987–2026 | 1 | 39,667 | 39,666 | 44 |
 | ICML | 2013–2026 | 0 | 20,833 | 20,833 | 0 |
 | ICLR | 2013–2026 | 0 | 16,711 | 16,711 | 0 |
-| AAAI | 2010–2026 | 0 | 21,731 | 21,731 | 0 |
+| AAAI | 2010–2026 | 0 | 22,126 | 22,126 | 0 |
 | CVPR | 2013–2026 | 0 | 22,488 | 22,488 | 0 |
 | COLT | 2011–2026 | 0 | 1,777 | 1,777 | 0 |
 | UAI | 2015–2026 | 0 | 2,073 | 2,073 | 0 |
@@ -30,7 +30,7 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | CoRL | 2017–2026 | 1 | 2,175 | 2,175 | 0 |
 | AAMAS | 2013–2026 | 0 | 2,749 | 2,745 | 43 |
 | ECAI | 2006, 2008, 2010, 2012, 2014, 2016, 2020, 2023–2025 | 0 | 2,769 | 2,769 | 0 |
-| **Total** | | **2** | **213,923** | **213,907** | **1,662** |
+| **Total** | | **2** | **214,318** | **214,302** | **1,662** |
 
 ## Detailed Quality by Conference
 
@@ -125,7 +125,7 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | Year | Status | Papers | Valid PDFs | Missing PDFs | Invalid PDFs | Missing abstracts | Missing authors | Missing BibTeX | Duplicate IDs |
 |---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 2010 | archival | 274 | 274 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2011 | archival | 233 | 233 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2011 | archival | 252 | 252 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2012 | archival | 311 | 311 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2013 | archival | 202 | 202 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2014 | archival | 398 | 398 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -137,11 +137,11 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | 2020 | archival | 1,624 | 1,624 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2021 | archival | 1,701 | 1,701 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2022 | archival | 1,385 | 1,385 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2023 | archival | 1,489 | 1,489 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2023 | archival | 1,764 | 1,764 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2024 | archival | 2,581 | 2,581 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2025 | archival | 3,239 | 3,239 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2026 | archival | 4,432 | 4,432 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **21,731** | **21,731** | **0** | **0** | **0** | **0** | **0** | **0** |
+| 2026 | archival | 4,533 | 4,533 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | **22,126** | **22,126** | **0** | **0** | **0** | **0** | **0** | **0** |
 
 ### CVPR
 

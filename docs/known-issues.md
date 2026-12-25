@@ -52,6 +52,8 @@ records the copy in use and why it was chosen.
 
 | Venue | Year | Paper | PDF used | Why |
 |---|---:|---|---|---|
+| AAAI | 2011 | [Policy Gradient Planning for Environmental Decision Making with Existing Simulators](https://ojs.aaai.org/index.php/AAAI/article/view/7796)<br>`7796` | [The author's UBC-hosted copy](https://www.cs.ubc.ca/~crowley/papers/aaai11.pdf) | The proceedings page has no PDF link |
+| AAAI | 2011 | [A Whole Page Click Model to Better Interpret Search Engine Click Data](https://ojs.aaai.org/index.php/AAAI/article/view/8084)<br>`8084` | [The authors' copy at Microsoft Research](https://www.microsoft.com/en-us/research/wp-content/uploads/2011/08/AAAI2011-Chen.pdf) | The proceedings page has no PDF link |
 | AAMAS | 2023 | [EXPODE: EXploiting POlicy Discrepancy for Efficient Exploration in Multi-agent Reinforcement Learning](https://www.ifaamas.org/Proceedings/aamas2023/forms/contents.htm)<br>`p58` | The ACM Digital Library copy of the proceedings ([`10.5555/3545946.3598619`](https://doi.org/10.5555/3545946.3598619)) | The contents page links `p58.pdf`, which returns 404 (IFAAMAS holds the paper as `p59.pdf`), and ifaamas.org was unreachable on 2026-12-19 |
 | AISTATS | 2018 | [Subsampling for Ridge Regression via Regularized Volume Sampling](https://proceedings.mlr.press/v84/derezinski18a.html)<br>`derezinski18a` | arXiv `1710.05110` | The PMLR PDF answers 404 |
 | COLT | 2013 | [Boosting with the Logistic Loss is Consistent](https://proceedings.mlr.press/v30/Telgarsky13.html)<br>`Telgarsky13` | arXiv `1305.2648` | The PMLR PDF answers 404 |
