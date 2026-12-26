@@ -80,7 +80,7 @@ Besides the bibliographic fields, a record has:
 | `approved_at`, `approval_comment` | The venue's approval, where it publishes one |
 | `revoked_at`, `revocation_comment` | The venue's desk rejection after acceptance, for `revoked` |
 | `reason_category` | `unstated`, `unclassified` (a statement exists, in a request or in an observation), or a category set by hand |
-| `confidence` | `confirmed` by OpenReview, or `presumed` |
+| `confidence` | `confirmed` by OpenReview or another public source; `inferred`: the sources show that the paper is gone or withdrawn, but that the party in `withdrawal_type` did it is our inference (mustcite.com adds “(inferred)” to the label; an inferred reason alone does not count, and `notes` covers it); or `presumed`: no public record of the withdrawal was found |
 | `notes` | Hand-written remarks, shown to readers on mustcite.com |
 | `observations` | Hand-written list of `{observed_at, text, url}`: a fact found outside the withdrawal request, the date it was checked (`YYYY-MM-DD`) and its public source. Shown to readers on mustcite.com: quote the authors or the venue, give the date of an event in `text`, and do not infer a reason |
 | `corpus_status` | `present`, `removed` or `absent` in `metadata/`; `corpus_id` and `corpus_url` give the matching record |
