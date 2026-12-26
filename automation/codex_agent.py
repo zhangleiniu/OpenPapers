@@ -324,9 +324,15 @@ over the provisional records, which keeps every stable paper ID and replaces
 the PDFs. If they do not, return not_ready with a retry time for the archival
 release; proceedings usually take months, so prefer an announced or
 historically typical proceedings date near the end of the window over short
-polling. First compare the corpus counts below with the number of accepted
-papers public now: if the corpus is missing papers or PDFs, return needs_human
-with human_action stating the gap (the corpus is outside this worktree)."""
+polling. First compare the corpus counts below with the accepted papers public
+now, counted from the live paper list the scraper reads (for OpenReview venues,
+the authenticated accepted list), after reading docs/{venue}.md and
+docs/known-issues.md for differences already explained. A total quoted in a
+blog post, fact sheet, or news item is a snapshot that ignores later
+withdrawals: a difference from it alone is not a gap, so mention it in the
+explanation only. If the live list has papers the corpus lacks, or PDFs are
+missing, return needs_human with human_action stating the gap and how you
+counted it (the corpus is outside this worktree)."""
     else:
         stage = f"""
 Stage: FIRST COLLECTION. The goal of OpenPapers is to give researchers a
@@ -387,6 +393,16 @@ Conclude PDFs are unreachable only after both. If a host you need
 is not allowlisted, a credential is missing, or a policy question blocks you,
 return needs_human and put the exact action (the domain to allow, the
 credential, the decision) in human_action.
+
+Scope: the tracks the scraper collects today are past decisions, not a
+definition of what belongs in OpenPapers. When the venue publicly lists a group
+of papers the scraper does not collect (a new or renamed track, journal-track
+presentations), look for a recorded decision in docs/{venue}.md. If there is
+none, do not dismiss the group as out of scope and do not collect it: name it
+in human_action with its source, its paper count, and whether it contains
+peer-reviewed full papers, so the maintainer can decide. This alone does not
+change the disposition; not_ready may carry a human_action. Keep human_action
+under 1000 characters.
 
 Return only the required structured result: success only after scrape and
 validation complete; not_ready only when the papers are genuinely not public

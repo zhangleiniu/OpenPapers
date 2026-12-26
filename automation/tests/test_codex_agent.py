@@ -11,6 +11,7 @@ from automation.codex_agent import (
     SubprocessCodexInvoker,
     _network_arguments,
     _prompt,
+    CorpusSummary,
     corpus_summary,
     parse_codex_result,
     run_claimed_codex_agent,
@@ -412,8 +413,24 @@ class CodexAgentTests(unittest.TestCase):
             corpus=corpus_summary(corpus, "icml", 2026),
         )
         self.assertIn("ARCHIVAL UPGRADE", prompt)
-        self.assertIn("if the corpus is missing papers or PDFs", prompt)
+        self.assertIn("If the live list has papers the corpus lacks", prompt)
+        self.assertIn("docs/known-issues.md", prompt)
+        self.assertIn("a difference from it alone is not a gap", prompt)
         self.assertNotIn("Do not repeat their reasoning", prompt)
+
+    def test_every_stage_reports_tracks_without_a_recorded_decision(self):
+        collected = CorpusSummary(papers=1, provisional=1, with_pdf=1)
+        for is_continuous, corpus in (
+            (False, None), (False, collected), (True, None),
+        ):
+            with self.subTest(is_continuous=is_continuous, corpus=corpus):
+                prompt = _prompt(
+                    self.claim, DuePolicy(), is_continuous=is_continuous,
+                    corpus=corpus,
+                )
+                self.assertIn("past decisions, not a\ndefinition", prompt)
+                self.assertIn("recorded decision in docs/icml.md", prompt)
+                self.assertIn("not_ready may carry a human_action", prompt)
 
     def test_missing_or_partial_corpus_keeps_first_collection_stage(self):
         corpus = self.root / "corpus"

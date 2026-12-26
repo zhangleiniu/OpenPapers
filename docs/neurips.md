@@ -86,3 +86,20 @@ removed or merged records) and editions not collected are listed in
   corpus. The maintainer removed one paper as presumed withdrawn and kept
   another that was missing from the neurips.cc schedule. Both are in
   [known issues](known-issues.md#removed-merged-or-questionable-records).
+  Rechecked 2026-12-26: OpenReview's accepted IDs and the corpus IDs are
+  identical. NeurIPS's blog posts of 2026-12-04 add up to 9,006, because the
+  [main-track post](https://blog.neurips.cc/2026/12/04/reflections-on-the-neurips-2026-main-track-review-process/)
+  says 7,899 where OpenReview lists 7,895. One of the four is probably the
+  removed paper; the other three are unidentified. This is not a corpus gap.
+- **2026 posters outside the three tracks** (neurips.cc schedule, checked
+  2026-12-26). These were presented at NeurIPS but published elsewhere, so
+  they are not NeurIPS records; whether the corpus should hold them is a
+  question about the publishing venue:
+
+  | Group | Distinct titles | Status |
+  |---|---|---|
+  | JMLR journal track | 16 | 15 are in the corpus under JMLR; "DINOv3" was not on JMLR's volume 26 or 27 page |
+  | TMLR journal track | 63 | None in the corpus: TMLR is not collected. Decision open |
+  | MLRC (reproducibility) | 16 | None in the corpus; all 16 are accepted TMLR papers. Follows the TMLR decision |
+  | Annals of Statistics journal track | 8 | None in the corpus: the journal is not collected. Decision open |
+  | Bridging the Future | 6 | Education and outreach projects by title, not reviewed individually. Decision open |

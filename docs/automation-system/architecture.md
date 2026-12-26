@@ -141,8 +141,15 @@ run history; other `not_ready` reports are recorded without an email. Once
 the provisional release is collected, waiting months for proceedings is
 expected: archival-stage `not_ready` reports are emailed only when they name a
 human action, the prompt asks for a retry near the expected proceedings date,
-and it first has the agent compare the corpus counts with the public accepted
-count so a partial collection is reported rather than treated as done.
+and it first has the agent compare the corpus counts with the venue's live
+accepted list so a partial collection is reported rather than treated as done.
+Totals quoted in blog posts or fact sheets do not count as a gap: they ignore
+later withdrawals.
+
+At every stage the prompt treats the scraper's current tracks as past
+decisions, not as the definition of scope. A publicly listed group of papers
+with no recorded decision in `docs/<venue>.md` is named in `human_action` for
+the maintainer to decide; it does not change the disposition, so checks go on.
 
 For `not_ready`, the standing prompt should expose the policy's accepted retry
 window and ask the agent for a concrete UTC time when web/repository evidence
