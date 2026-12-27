@@ -28,6 +28,7 @@ from scrapers.aamas import AAMASScraper
 from scrapers.colm import COLMScraper
 from scrapers.ecai import ECAIScraper
 from scrapers.tacl import TACLScraper
+from scrapers.tmlr import TMLRScraper
 from scrapers.openreview import OpenReviewClient
 from scrapers.uai import UAIScraper
 from postprocessing.backfill_missing_metadata_fields import enrich_papers
@@ -1315,8 +1316,52 @@ class NewVenueParserTests(unittest.TestCase):
         self.assertEqual(paper["publication_status"], "archival")
         self.assertEqual(paper["pdf_url"], "https://openreview.net/pdf/abc.pdf")
 
+    @staticmethod
+    def _tmlr_note(note_id, pdate, **content):
+        note = {"id": note_id, "content": {
+            "title": {"value": f"Paper {note_id}"},
+            "authors": {"value": ["Ada Lovelace"]},
+            "abstract": {"value": "Useful abstract."},
+            "pdf": {"value": f"/pdf/{note_id}.pdf"},
+            "venue": {"value": "Accepted by TMLR"},
+            "venueid": {"value": "TMLR"},
+            **{key: {"value": value} for key, value in content.items()}}}
+        if pdate is not None:
+            note["pdate"] = pdate
+        return note
+
+    def test_tmlr_year_is_the_utc_publication_year(self):
+        scraper = TMLRScraper()
+        notes = [
+            self._tmlr_note("last2024", 1735689599000),   # 2024-12-31T23:59:59Z
+            self._tmlr_note("first2025", 1735689600000,   # 2025-01-01T00:00:00Z
+                            certifications=["Survey Certification"]),
+            self._tmlr_note("undated", None),
+        ]
+        with patch.object(scraper._openreview, "get_notes",
+                          return_value=notes) as get_notes:
+            with self.assertLogs("scrapers.tmlr", "WARNING") as logs:
+                urls = scraper.get_paper_urls(2025)
+
+        get_notes.assert_called_once_with("TMLR/-/Submission", "TMLR")
+        self.assertEqual(urls, ["https://openreview.net/forum?id=first2025"])
+        self.assertIn("undated", logs.output[0])
+        paper = scraper.parse_paper(urls[0])
+        self.assertEqual(paper["publication_status"], "archival")
+        self.assertEqual(paper["certifications"], ["Survey Certification"])
+        self.assertEqual(paper["pdf_url"],
+                         "https://openreview.net/pdf/first2025.pdf")
+
+    def test_tmlr_openreview_failure_is_not_an_empty_year(self):
+        scraper = TMLRScraper()
+        with patch.object(scraper._openreview, "get_notes",
+                          side_effect=RuntimeError("OpenReview API error")):
+            with self.assertRaises(RuntimeError):
+                scraper.get_paper_urls(2025)
+
     def test_new_venues_have_bibtex_templates(self):
-        for conf in ("tacl", "eacl", "coling", "colm", "corl", "aamas", "ecai"):
+        for conf in ("tacl", "tmlr", "eacl", "coling", "colm", "corl",
+                     "aamas", "ecai"):
             paper = {"id": "x", "title": "A Useful Paper",
                      "authors": ["Ada Lovelace"], "year": 2025, "conference": conf}
             assign_bibtex([paper])
@@ -1337,7 +1382,7 @@ class MonitorTests(unittest.TestCase):
                 ("uai", 2026), ("cvpr", 2026), ("iccv", 2027),
                 ("eccv", 2026), ("aaai", 2026), ("jmlr", 2026),
                 ("acl", 2026), ("emnlp", 2026), ("naacl", 2027),
-                ("tacl", 2026), ("eacl", 2026), ("coling", 2026),
+                ("tacl", 2026), ("tmlr", 2026), ("eacl", 2026), ("coling", 2026),
                 ("colm", 2026), ("corl", 2026), ("aamas", 2026),
                 ("ecai", 2026),
             })

@@ -397,7 +397,7 @@ class MonitorConfigurationOperationTests(unittest.TestCase):
         )
         self.assertTrue(dry["changed"])
         self.assertEqual(dry["before"]["expected_source_count"], 6)
-        self.assertEqual(dry["after"]["expected_source_count"], 25)
+        self.assertEqual(dry["after"]["expected_source_count"], 26)
         # Dry run left everything untouched and still valid.
         validate_agent_production_root(self.internal, self.repository)
         self.assertEqual(
@@ -409,7 +409,7 @@ class MonitorConfigurationOperationTests(unittest.TestCase):
         )
         self.assertTrue(applied["validated"])
         configuration, _ = validate_production_root(self.internal)
-        self.assertEqual(configuration.expected_source_count, 25)
+        self.assertEqual(configuration.expected_source_count, 26)
         self.assertEqual(
             configuration.registry_sha256,
             hashlib.sha256(self.registry.read_bytes()).hexdigest(),

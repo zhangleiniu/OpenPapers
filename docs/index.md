@@ -4,6 +4,7 @@
 
 - [Current dataset coverage and quality](../statistics.md)
 - [Known issues: paper-level exceptions and uncollected editions](./known-issues.md)
+- [What belongs in the corpus: inclusion rule and open questions](./scope.md)
 - [Data schema](./data-schema.md)
 - [Validation and generated statistics](./validation.md)
 
@@ -30,8 +31,8 @@
 [COLT](./colt.md), [CoRL](./corl.md), [CVPR](./cvpr.md), [EACL](./eacl.md),
 [ECAI](./ecai.md), [ECCV](./eccv.md), [EMNLP](./emnlp.md), [ICCV](./iccv.md),
 [ICLR](./iclr.md), [ICML](./icml.md), [IJCAI](./ijcai.md), [JMLR](./jmlr.md),
-[NAACL](./naacl.md), [NeurIPS](./neurips.md), [TACL](./tacl.md), and
-[UAI](./uai.md).
+[NAACL](./naacl.md), [NeurIPS](./neurips.md), [TACL](./tacl.md),
+[TMLR](./tmlr.md), and [UAI](./uai.md).
 
 Each venue page documents implementation strategy, scraper notes and
 venue-wide data notes; paper-level exceptions are in

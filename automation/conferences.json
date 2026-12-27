@@ -212,6 +212,18 @@
       ]
     },
     {
+      "venue": "tmlr",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "official_html",
+          "url": "https://jmlr.org/tmlr/papers/",
+          "item_selector": "li.item p:-soup-contains(\" 2026\")",
+          "minimum_count": 100
+        }
+      ]
+    },
+    {
       "venue": "eacl",
       "year": 2026,
       "sources": [

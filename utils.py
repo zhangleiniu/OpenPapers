@@ -37,6 +37,7 @@ VENUE = {
     "neurips": ("inproceedings", "booktitle", "Advances in Neural Information Processing Systems", None),
     "jmlr":    ("article", "journal", "Journal of Machine Learning Research", None),
     "tacl":    ("article", "journal", "Transactions of the Association for Computational Linguistics", None),
+    "tmlr":    ("article", "journal", "Transactions on Machine Learning Research", None),
     "eacl":    ("inproceedings", "booktitle", "Proceedings of the Conference of the European Chapter of the Association for Computational Linguistics", None),
     "coling":  ("inproceedings", "booktitle", "Proceedings of the International Conference on Computational Linguistics", None),
     "colm":    ("inproceedings", "booktitle", "Conference on Language Modeling", None),

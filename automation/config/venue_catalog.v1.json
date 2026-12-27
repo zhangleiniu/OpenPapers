@@ -276,6 +276,22 @@
       }
     },
     {
+      "venue_id": "tmlr",
+      "display_name": "Transactions on Machine Learning Research",
+      "aliases": ["tmlr"],
+      "official_domains": ["jmlr.org"],
+      "archival_domains": ["openreview.net"],
+      "lifecycle": {
+        "kind": "continuous"
+      },
+      "scraper": {
+        "module": "scrapers.tmlr",
+        "class_name": "TMLRScraper",
+        "capabilities": ["metadata", "pdf", "archival_source"],
+        "monitor_registered": true
+      }
+    },
+    {
       "venue_id": "eacl",
       "display_name": "Conference of the European Chapter of the Association for Computational Linguistics",
       "aliases": ["eacl"],

@@ -148,7 +148,7 @@ later withdrawals.
 
 At every stage the prompt treats the scraper's current tracks as past
 decisions, not as the definition of scope. A publicly listed group of papers
-with no recorded decision in `docs/<venue>.md` is named in `human_action` for
+with no record in `docs/<venue>.md` or `docs/scope.md` is named in `human_action` for
 the maintainer to decide; it does not change the disposition, so checks go on.
 
 For `not_ready`, the standing prompt should expose the policy's accepted retry

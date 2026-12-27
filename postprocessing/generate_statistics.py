@@ -26,7 +26,7 @@ NAMES = {
     "aistats": "AISTATS", "ijcai": "IJCAI", "acl": "ACL", "emnlp": "EMNLP",
     "naacl": "NAACL", "iccv": "ICCV", "eccv": "ECCV", "tacl": "TACL",
     "eacl": "EACL", "coling": "COLING", "colm": "COLM", "corl": "CoRL",
-    "aamas": "AAMAS", "ecai": "ECAI",
+    "aamas": "AAMAS", "ecai": "ECAI", "tmlr": "TMLR",
 }
 ORDER = list(NAMES)
 FIELDS = ("title", "authors", "abstract", "bibtex")

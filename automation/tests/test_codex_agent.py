@@ -429,7 +429,8 @@ class CodexAgentTests(unittest.TestCase):
                     corpus=corpus,
                 )
                 self.assertIn("past decisions, not a\ndefinition", prompt)
-                self.assertIn("recorded decision in docs/icml.md", prompt)
+                self.assertIn("recorded decision in docs/icml.md and\ndocs/scope.md",
+                              prompt)
                 self.assertIn("not_ready may carry a human_action", prompt)
 
     def test_missing_or_partial_corpus_keeps_first_collection_stage(self):

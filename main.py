@@ -31,6 +31,7 @@ from scrapers.naacl import NAACLScraper
 from scrapers.iccv import ICCVScraper
 from scrapers.eccv import ECCVScraper
 from scrapers.tacl import TACLScraper
+from scrapers.tmlr import TMLRScraper
 from scrapers.eacl import EACLScraper
 from scrapers.coling import COLINGScraper
 from scrapers.colm import COLMScraper
@@ -70,6 +71,7 @@ SCRAPERS = {
     'naacl':   NAACLScraper,
     'ijcai':   IJCAIScraper,
     'tacl':    TACLScraper,
+    'tmlr':    TMLRScraper,
     'eacl':    EACLScraper,
     'coling':  COLINGScraper,
     'colm':    COLMScraper,
