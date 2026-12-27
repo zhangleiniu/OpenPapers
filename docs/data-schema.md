@@ -21,7 +21,9 @@ pipeline adds these common fields:
 Optional provenance fields are `abstract_source` and `authors_source`. Values
 such as `grobid` or `nougat` mean the source page lacked the field and it was
 recovered from processed PDF output; `pdf_text` means it was copied from the
-PDF's text layer by hand. Venue scrapers may add fields such as
+PDF's text layer by hand, and `pdf_image` that it was transcribed from the
+rendered page because the PDF has no readable text layer. Venue scrapers may
+add fields such as
 `keywords`, `track`, `status`, `issue`, or `section`.
 
 ## Withdrawn papers

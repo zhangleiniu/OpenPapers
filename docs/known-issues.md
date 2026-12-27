@@ -80,6 +80,27 @@ a validator exception.
 
 | Venue | Year | Paper | Abstract |
 |---|---:|---|---|
+| ACL | 2003 | [Improving Subcategorization Acquisition Using Word Sense Disambiguation](https://aclanthology.org/P03-1007/)<br>`P03-1007` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2003 | [Analysis of Source Identified Text Corpora: Exploring the Statistics of the Reused Text and Authorship](https://aclanthology.org/P03-1049/)<br>`P03-1049` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2003 | [Acquiring Vocabulary for Predictive Text Entry through Dynamic Reuse of a Small User Corpus](https://aclanthology.org/P03-1052/)<br>`P03-1052` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2003 | [Is it Harder to Parse Chinese, or the Chinese Treebank?](https://aclanthology.org/P03-1056/)<br>`P03-1056` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2003 | [Using Model-Theoretic Semantic Interpretation to Guide Statistical Parsing and Word Recognition in a Spoken Language Interface](https://aclanthology.org/P03-1067/)<br>`P03-1067` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2003 | [Kiwi: A Multilingual Usage Consultation Tool based on Internet Searching](https://aclanthology.org/P03-2016/)<br>`P03-2016` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2003 | [A Speech Translation System with Mobile Wireless Clients](https://aclanthology.org/P03-2023/)<br>`P03-2023` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2004 | [A Distributional Model of Semantic Context Effects in Lexical Processing](https://aclanthology.org/P04-1003/)<br>`P04-1003` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2004 | [Building Verb Predicates: A Computational View](https://aclanthology.org/P04-1046/)<br>`P04-1046` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2004 | [Collective Information Extraction with Relational Markov Networks](https://aclanthology.org/P04-1056/)<br>`P04-1056` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2004 | [Wide Coverage Symbolic Surface Realization](https://aclanthology.org/P04-3009/)<br>`P04-3009` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2004 | [Exploiting Unannotated Corpora for Tagging and Chunking](https://aclanthology.org/P04-3013/)<br>`P04-3013` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL | 2004 | [Knowledge intensive e-mail summarization in CARPANTA](https://aclanthology.org/P04-3016/)<br>`P04-3016` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL Findings | 2021 | [GCRC: A New Challenging MRC Dataset from Gaokao Chinese for Explainable Evaluation](https://aclanthology.org/2021.findings-acl.113/)<br>`2021.findings-acl.113` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
+| ACL Findings | 2021 | [Exploring the Role of Context in Utterance-level Emotion, Act and Intent Classification in Conversations: An Empirical Study](https://aclanthology.org/2021.findings-acl.124/)<br>`2021.findings-acl.124` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
+| ACL Findings | 2021 | [Dynamic and Multi-Channel Graph Convolutional Networks for Aspect-Based Sentiment Analysis](https://aclanthology.org/2021.findings-acl.232/)<br>`2021.findings-acl.232` | Transcribed from the image of the PDF's first page (`abstract_source: pdf_image`) |
+| ACL Findings | 2021 | [When Time Makes Sense: A Historically-Aware Approach to Targeted Sense Disambiguation](https://aclanthology.org/2021.findings-acl.243/)<br>`2021.findings-acl.243` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
+| ACL Findings | 2021 | [FrameNet-assisted Noun Compound Interpretation](https://aclanthology.org/2021.findings-acl.256/)<br>`2021.findings-acl.256` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
+| ACL Findings | 2021 | [Modeling the Influence of Verb Aspect on the Activation of Typical Event Locations with BERT](https://aclanthology.org/2021.findings-acl.258/)<br>`2021.findings-acl.258` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
+| ACL Findings | 2021 | [Prompting Contrastive Explanations for Commonsense Reasoning Tasks](https://aclanthology.org/2021.findings-acl.366/)<br>`2021.findings-acl.366` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
+| ACL Findings | 2021 | [Grounding ‘Grounding’ in NLP](https://aclanthology.org/2021.findings-acl.375/)<br>`2021.findings-acl.375` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
 | ACL Findings | 2024 | [Logical Closed Loop: Uncovering Object Hallucinations in Large Vision-Language Models](https://aclanthology.org/2024.findings-acl.414/)<br>`2024.findings-acl.414` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
 | CVPR Findings | 2026 | [RVLF: A Reinforcing Vision-Language Framework for Gloss-Free Sign Language Translation](https://openaccess.thecvf.com/content/CVPR2026F/papers/Rao_RVLF_A_Reinforcing_Vision-Language_Framework_for_Gloss-Free_Sign_Language_Translation_CVPRF_2026_paper.pdf)<br>`Rao_RVLF_A_Reinforcing_Vision-Language_Framework_for_Gloss-Free_Sign_Language_Translation_CVPRF_2026_paper` | Copied from the PDF's first page (`abstract_source: pdf_text`). The paper's own page returned 404 on 2026-12-26, so title, authors and pages come from the listing |
 | EMNLP | 2024 | [Intelligent Predictive Maintenance RAG framework for Power Plants: Enhancing QA with StyleDFS and Domain Specific Instruction Tuning](https://aclanthology.org/2024.emnlp-industry.61/)<br>`2024.emnlp-industry.61` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
@@ -162,7 +183,6 @@ under another venue.
 | Venue | Not collected | Reason |
 |---|---|---|
 | ACL | 1963–1978 | The [meeting history](https://aclanthology.org/www.mt-archive.info/Nerbonne-2002.pdf) records these years. The scraper uses Anthology `events/acl-[year]/` listings starting in 1979. |
-| ACL Findings | 2021 | Scraped, but held back until the abstract of [`2021.findings-acl.232`](https://aclanthology.org/2021.findings-acl.232/), whose PDF has no text layer, is settled. See [ACL Findings](aclfindings.md#data-notes). |
 | AISTATS | 1985, 1989, 1991, 1993 | The [meeting archive](https://aistats.org/other.html) lists these editions, and the [1993 site](https://aistats.org/aistats1993/) links to the published volume. The corpus starts with PMLR's 1995 reissue. |
 | COLT | Before 2011 | Not on PMLR; not implemented |
 | CVPR | Before 2013 | Not on `openaccess.thecvf.com`; not implemented |

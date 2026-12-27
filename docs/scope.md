@@ -26,7 +26,7 @@ Counts come from the official listings, matched to the corpus by title.
 
 | Group | Papers | In corpus | Status |
 |---|---:|---|---|
-| Findings of ACL, EMNLP, NAACL, EACL, AACL/IJCNLP (2020–2026, 23 volumes) | 15,746 | 14,865 | Accepted 2026-12-26 as a [separate venue](aclfindings.md). Collected except 2021 (881), held back until one missing abstract is settled. Replaces the 2026-11-02 decision to leave it out |
+| Findings of ACL, EMNLP, NAACL, EACL, AACL/IJCNLP (2020–2026, 23 volumes) | 15,746 | All | Accepted 2026-12-26 as a [separate venue](aclfindings.md); collected 2026-12-26 and 2026-12-27. Replaces the 2026-11-02 decision to leave it out |
 | TMLR (2022–2026) | 5,369 | All | Accepted and [collected](tmlr.md) 2026-12-26 |
 | CVPR 2026 Findings | 941 | All | Accepted and collected 2026-12-26 as a [separate venue](cvprfindings.md) |
 | IJCAI Survey Track (2018–2026) | 322 | All but 2023 | Accepted 2026-12-26. 2023 is held back: see the note below |
@@ -38,7 +38,7 @@ Counts come from the official listings, matched to the corpus by title.
 | IJCAI journal track and sister-conference papers | Not totalled | None | Leave out under rule 3. AAAI's journal track is collected, so the two venues differ |
 | Workshops and conferences co-located with the ACL family (WMT, CoNLL, *SEM, IWSLT and others) | About 700 volumes | None | Open. Peer-reviewed, but separate publications |
 | ACL-family student research workshops | 43 volumes | None | Open |
-| ACL poster and demo volumes of 2003, 2004, 2005 and 2007 (`P03-2`, `P04-3`, `P05-3`, `P07-2`) | 161 | 31 (2005) | Accepted 2026-12-26. 2003, 2004 and 2007 are held back: see the note below. Short papers and demos in one volume |
+| ACL poster and demo volumes of 2003, 2004, 2005 and 2007 (`P03-2`, `P04-3`, `P05-3`, `P07-2`) | 161 | All but 2007 | Accepted 2026-12-26. 2007 is held back: see the note below. Short papers and demos in one volume |
 | IJCAI 2023 "AI for Good - Projects" | 8 | None | Accepted 2026-12-26; held back with the rest of IJCAI 2023, see the note below |
 | IJCAI Early Career | Not totalled | None | Leave out under rule 1: researchers' overviews of their own work |
 | COLING 1969: two collections of abstracts | 19 | None | Leave out (decided 2026-12-26); removed the same day, see [known issues](known-issues.md). Its index and bulletins never had records |
@@ -47,9 +47,9 @@ Counts come from the official listings, matched to the corpus by title.
 
 Held back (2026-12-26): a year is added only when it validates without any
 issue. IJCAI 2023 (41 new papers) contains `2023-500`, whose official PDF is
-truncated ([known issues](known-issues.md)). ACL 2003, 2004 and 2007 (130 new
-papers) contain 7, 6 and 4 papers without an abstract, 10 of them already in
-the corpus; most have a PDF without readable text.
+truncated ([known issues](known-issues.md)). ACL 2007 (57 new papers) contains
+the demo paper [`P07-2009`](https://aclanthology.org/P07-2009/), which was
+published without an abstract.
 
 No missing track was found in the NeurIPS (2022–2026), ICML (2021–2026) or
 ICLR (2021–2026) conference schedules, apart from blog posts, education and

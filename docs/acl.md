@@ -75,7 +75,11 @@ Settle an undecided one by adding a rule and recording it in
   cannot read it. The remaining empty abstracts are mostly papers without
   one, image-only scans and OCR-damaged 1980s–1990s scans.
 - **Poster and demo volume of 2005**: the 31 papers of `P05-3` were added on
-  2026-12-26 with GROBID abstracts. Those of 2003, 2004 and 2007 are
-  [held back](scope.md).
+  2026-12-26, and the 39 of `P03-2` and 34 of `P04-3` on 2026-12-27, with
+  GROBID abstracts. That of 2007 is [held back](scope.md).
+- **Abstracts read from the page image**: 13 papers of 2003 and 2004 have a
+  garbled or missing text layer. Their abstracts were transcribed from the
+  rendered first page on 2026-12-27 (`abstract_source: pdf_image`) and checked
+  against a separate OCR reading; see [known issues](known-issues.md).
 - **2026 abstracts**: the few missing from the source page were filled with
   GROBID (`abstract_source: grobid`).

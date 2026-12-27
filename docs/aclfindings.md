@@ -46,9 +46,9 @@ removed or merged records) and editions not collected are listed in
 
 - **Abstracts not on the source page**: filled from the PDFs on 2026-12-26 with
   GROBID (`abstract_source: grobid`), by the procedure and with the text
-  artifacts described in [ACL's data notes](acl.md#data-notes): 38 in 2023, 62
-  in 2024, 20 in 2025 and 14 in 2026. That procedure's check does not notice an
+  artifacts described in [ACL's data notes](acl.md#data-notes): 450 in 2021, 38
+  in 2023, 62 in 2024, 20 in 2025 and 14 in 2026. That procedure's check does not notice an
   abstract that stops too early, so each was also compared with the length of
   the PDF's abstract, and the suspects were read.
-- **2021 is not in the corpus yet** (881 papers): the PDF of
-  `2021.findings-acl.232` has no text layer, so its abstract is still missing.
+  Eight abstracts of 2021 were copied by hand; see
+  [known issues](known-issues.md).

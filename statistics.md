@@ -18,7 +18,7 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | JMLR | 2000–2026 | 0 | 4,407 | 4,407 | 0 |
 | AISTATS | 1995, 1997, 1999, 2001, 2003, 2005, 2007, 2009–2026 | 0 | 5,662 | 5,659 | 20 |
 | IJCAI | 2017–2026 | 0 | 8,038 | 8,037 | 0 |
-| ACL | 1979–2026 | 0 | 14,371 | 14,370 | 344 |
+| ACL | 1979–2026 | 0 | 14,444 | 14,443 | 336 |
 | EMNLP | 1996–2026 | 0 | 13,814 | 13,814 | 47 |
 | NAACL | 2000–2001, 2003–2004, 2006–2007, 2009–2010, 2012–2013, 2015–2016, 2018–2019, 2021–2022, 2024–2025 | 0 | 4,639 | 4,638 | 44 |
 | ICCV | 2013, 2015, 2017, 2019, 2021, 2023, 2025 | 0 | 9,144 | 9,144 | 0 |
@@ -31,9 +31,9 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | AAMAS | 2013–2026 | 0 | 2,749 | 2,745 | 43 |
 | ECAI | 2006, 2008, 2010, 2012, 2014, 2016, 2020, 2023–2025 | 0 | 2,769 | 2,769 | 0 |
 | TMLR | 2022–2026 | 0 | 5,369 | 5,369 | 0 |
-| ACL Findings | 2020, 2022–2026 | 0 | 14,865 | 14,865 | 0 |
+| ACL Findings | 2020–2026 | 0 | 15,746 | 15,746 | 0 |
 | CVPR Findings | 2026 | 0 | 941 | 941 | 0 |
-| **Total** | | **2** | **236,128** | **236,112** | **1,644** |
+| **Total** | | **2** | **237,082** | **237,066** | **1,636** |
 
 ## Detailed Quality by Conference
 
@@ -314,8 +314,8 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | 2000 | archival | 79 | 79 | 0 | 0 | 49 | 0 | 0 | 0 |
 | 2001 | archival | 70 | 70 | 0 | 0 | 6 | 0 | 0 | 0 |
 | 2002 | archival | 65 | 65 | 0 | 0 | 10 | 0 | 0 | 0 |
-| 2003 | archival | 71 | 71 | 0 | 0 | 5 | 0 | 0 | 0 |
-| 2004 | archival | 88 | 88 | 0 | 0 | 3 | 0 | 0 | 0 |
+| 2003 | archival | 110 | 110 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2004 | archival | 122 | 122 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2005 | archival | 108 | 108 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2006 | archival | 272 | 272 | 0 | 0 | 3 | 0 | 0 | 0 |
 | 2007 | archival | 131 | 131 | 0 | 0 | 2 | 0 | 0 | 0 |
@@ -338,7 +338,7 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | 2024 | archival | 940 | 940 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2025 | archival | 1,808 | 1,808 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026 | archival | 2,450 | 2,450 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **14,371** | **14,370** | **1** | **0** | **344** | **0** | **0** | **0** |
+| **Total** | | **14,444** | **14,443** | **1** | **0** | **336** | **0** | **0** | **0** |
 
 ### EMNLP
 
@@ -577,12 +577,13 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | Year | Status | Papers | Valid PDFs | Missing PDFs | Invalid PDFs | Missing abstracts | Missing authors | Missing BibTeX | Duplicate IDs |
 |---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 2020 | archival | 447 | 447 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2021 | archival | 881 | 881 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2022 | archival | 1,132 | 1,132 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2023 | archival | 2,194 | 2,194 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2024 | archival | 2,432 | 2,432 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2025 | archival | 3,414 | 3,414 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026 | archival | 5,246 | 5,246 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **14,865** | **14,865** | **0** | **0** | **0** | **0** | **0** | **0** |
+| **Total** | | **15,746** | **15,746** | **0** | **0** | **0** | **0** | **0** | **0** |
 
 ### CVPR Findings
 
