@@ -26,9 +26,9 @@ removed or merged records) and editions not collected are listed in
 
 Collected: the main track, special tracks and the survey track. The survey
 track and the special tracks of 2018, 2019, 2020 and 2022 were added on
-2026-12-26, except for 2023, which is [held back](scope.md). Left out: demos, doctoral consortium,
-invited and early-career overviews, and the short versions of journal and
-sister-conference papers.
+2026-12-26, and the remaining tracks of 2023 on 2026-12-27. Left out: demos,
+doctoral consortium, invited and early-career overviews, and the short versions
+of journal and sister-conference papers.
 
 Each track is decided by `scrapers/track_policy.py` under the
 [inclusion rule](scope.md): recorded decisions are fixed rules, and Gemini (via

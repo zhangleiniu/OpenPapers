@@ -74,9 +74,10 @@ Settle an undecided one by adding a rule and recording it in
   written; its TEI is kept under `grobid_output_rejected/`, where the backfill
   cannot read it. The remaining empty abstracts are mostly papers without
   one, image-only scans and OCR-damaged 1980s–1990s scans.
-- **Poster and demo volume of 2005**: the 31 papers of `P05-3` were added on
-  2026-12-26, and the 39 of `P03-2` and 34 of `P04-3` on 2026-12-27, with
-  GROBID abstracts. That of 2007 is [held back](scope.md).
+- **Poster and demo volumes**: the 31 papers of `P05-3` were added on
+  2026-12-26, and the 39 of `P03-2`, 34 of `P04-3` and 57 of `P07-2` on
+  2026-12-27, with GROBID abstracts except for the papers listed in
+  [known issues](known-issues.md).
 - **Abstracts read from the page image**: 13 papers of 2003 and 2004 have a
   garbled or missing text layer. Their abstracts were transcribed from the
   rendered first page on 2026-12-27 (`abstract_source: pdf_image`) and checked
