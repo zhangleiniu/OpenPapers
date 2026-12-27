@@ -104,7 +104,7 @@ removed or merged records) and editions not collected are listed in
   | Group | Distinct titles | Status |
   |---|---|---|
   | JMLR journal track | 16 | 15 are in the corpus under JMLR; "DINOv3" was not on JMLR's volume 26 or 27 page |
-  | TMLR journal track | 63 | To be collected under [TMLR](tmlr.md) |
-  | MLRC (reproducibility) | 16 | All 16 are accepted TMLR papers; to be collected there |
+  | TMLR journal track | 63 | Collected under [TMLR](tmlr.md) |
+  | MLRC (reproducibility) | 16 | All 16 are accepted TMLR papers, collected there |
   | Annals of Statistics journal track | 8 | None in the corpus: the journal is not collected. Decision open |
   | Bridging the Future | 6 | Education and outreach projects by title, not reviewed individually. Decision open |

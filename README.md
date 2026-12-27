@@ -70,6 +70,9 @@ partially included where available.
 - **CoRL** (2017–2025; provisional: 2026)
 - **AAMAS** (2013–2026)
 - **ECAI** (2006, 2008, 2010, 2012, 2014, 2016, 2020, 2023–2025)
+- **TMLR** (2022–2026)
+- **ACL Findings** (2020, 2022–2026)
+- **CVPR Findings** (2026)
 <!-- END GENERATED COVERAGE -->
 
 [Full coverage and quality report](./statistics.md) — regenerate with

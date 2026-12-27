@@ -20,6 +20,7 @@ from scrapers.icml import ICMLScraper
 from scrapers.iclr import ICLRScraper
 from scrapers.aaai import AAAIScraper
 from scrapers.cvpr import CVPRScraper
+from scrapers.cvprfindings import CVPRFindingsScraper
 from scrapers.colt import COLTScraper
 from scrapers.uai import UAIScraper
 from scrapers.aistats import AISTATSScraper
@@ -30,6 +31,7 @@ from scrapers.emnlp import EMNLPScraper
 from scrapers.naacl import NAACLScraper
 from scrapers.iccv import ICCVScraper
 from scrapers.eccv import ECCVScraper
+from scrapers.aclfindings import ACLFindingsScraper
 from scrapers.tacl import TACLScraper
 from scrapers.tmlr import TMLRScraper
 from scrapers.eacl import EACLScraper
@@ -60,6 +62,7 @@ SCRAPERS = {
     'iclr':    ICLRScraper,
     'aaai':    AAAIScraper,
     'cvpr':    CVPRScraper,
+    'cvprfindings': CVPRFindingsScraper,
     'iccv':    ICCVScraper,
     'colt':    COLTScraper,
     'uai':     UAIScraper,
@@ -70,6 +73,7 @@ SCRAPERS = {
     'emnlp':   EMNLPScraper,
     'naacl':   NAACLScraper,
     'ijcai':   IJCAIScraper,
+    'aclfindings': ACLFindingsScraper,
     'tacl':    TACLScraper,
     'tmlr':    TMLRScraper,
     'eacl':    EACLScraper,

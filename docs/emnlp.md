@@ -23,7 +23,7 @@ ACL Anthology event pages list many volumes per year — main proceedings,
 workshops, tutorials, findings, system demonstrations, and co-located events.
 Only the named conference's own proceedings are scraped: main (or
 long/short) papers plus the industry track. Findings volumes belong to a
-venue of their own (accepted 2026-12-26, not yet collected) and never count as
+venue of their own, [ACL Findings](aclfindings.md), and never count as
 this venue, whatever the cache says. System demonstrations and tutorials are
 left out; student research workshops, workshops and co-located conferences are
 separate publications, still an [open question](scope.md).

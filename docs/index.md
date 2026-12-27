@@ -27,8 +27,10 @@
 ## Venue implementations
 
 [AAAI](./aaai.md), [AAMAS](./aamas.md), [ACL](./acl.md),
+[ACL Findings](./aclfindings.md),
 [AISTATS](./aistats.md), [COLING](./coling.md), [COLM](./colm.md),
-[COLT](./colt.md), [CoRL](./corl.md), [CVPR](./cvpr.md), [EACL](./eacl.md),
+[COLT](./colt.md), [CoRL](./corl.md), [CVPR](./cvpr.md),
+[CVPR Findings](./cvprfindings.md), [EACL](./eacl.md),
 [ECAI](./ecai.md), [ECCV](./eccv.md), [EMNLP](./emnlp.md), [ICCV](./iccv.md),
 [ICLR](./iclr.md), [ICML](./icml.md), [IJCAI](./ijcai.md), [JMLR](./jmlr.md),
 [NAACL](./naacl.md), [NeurIPS](./neurips.md), [TACL](./tacl.md),

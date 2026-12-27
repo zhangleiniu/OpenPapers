@@ -8,7 +8,7 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 
 | Conference | Actual years | Provisional years | Papers | Valid PDFs | Missing abstracts |
 |---|---:|---:|---:|---:|---:|
-| NeurIPS | 1987–2026 | 1 | 39,667 | 39,666 | 44 |
+| NeurIPS | 1987–2026 | 1 | 39,841 | 39,840 | 44 |
 | ICML | 2013–2026 | 0 | 20,833 | 20,833 | 0 |
 | ICLR | 2013–2026 | 0 | 16,711 | 16,711 | 0 |
 | AAAI | 2010–2026 | 0 | 22,126 | 22,126 | 0 |
@@ -17,8 +17,8 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | UAI | 2015–2026 | 0 | 2,073 | 2,073 | 0 |
 | JMLR | 2000–2026 | 0 | 4,407 | 4,407 | 0 |
 | AISTATS | 1995, 1997, 1999, 2001, 2003, 2005, 2007, 2009–2026 | 0 | 5,662 | 5,659 | 20 |
-| IJCAI | 2017–2026 | 0 | 7,590 | 7,589 | 0 |
-| ACL | 1979–2026 | 0 | 14,340 | 14,339 | 344 |
+| IJCAI | 2017–2026 | 0 | 8,038 | 8,037 | 0 |
+| ACL | 1979–2026 | 0 | 14,371 | 14,370 | 344 |
 | EMNLP | 1996–2026 | 0 | 13,814 | 13,814 | 47 |
 | NAACL | 2000–2001, 2003–2004, 2006–2007, 2009–2010, 2012–2013, 2015–2016, 2018–2019, 2021–2022, 2024–2025 | 0 | 4,639 | 4,638 | 44 |
 | ICCV | 2013, 2015, 2017, 2019, 2021, 2023, 2025 | 0 | 9,144 | 9,144 | 0 |
@@ -30,7 +30,10 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | CoRL | 2017–2026 | 1 | 2,175 | 2,175 | 0 |
 | AAMAS | 2013–2026 | 0 | 2,749 | 2,745 | 43 |
 | ECAI | 2006, 2008, 2010, 2012, 2014, 2016, 2020, 2023–2025 | 0 | 2,769 | 2,769 | 0 |
-| **Total** | | **2** | **214,300** | **214,284** | **1,644** |
+| TMLR | 2022–2026 | 0 | 5,369 | 5,369 | 0 |
+| ACL Findings | 2020, 2022–2026 | 0 | 14,865 | 14,865 | 0 |
+| CVPR Findings | 2026 | 0 | 941 | 941 | 0 |
+| **Total** | | **2** | **236,128** | **236,112** | **1,644** |
 
 ## Detailed Quality by Conference
 
@@ -72,13 +75,13 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | 2018 | archival | 1,009 | 1,009 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2019 | archival | 1,428 | 1,428 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2020 | archival | 1,897 | 1,897 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2021 | archival | 2,334 | 2,334 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2021 | archival | 2,508 | 2,508 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2022 | archival | 2,834 | 2,834 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2023 | archival | 3,540 | 3,540 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2024 | archival | 4,493 | 4,493 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2025 | archival | 5,887 | 5,887 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026 | provisional | 9,002 | 9,002 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **39,667** | **39,666** | **1** | **0** | **44** | **0** | **0** | **0** |
+| **Total** | | **39,841** | **39,840** | **1** | **0** | **44** | **0** | **0** | **0** |
 
 ### ICML
 
@@ -272,16 +275,16 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | Year | Status | Papers | Valid PDFs | Missing PDFs | Invalid PDFs | Missing abstracts | Missing authors | Missing BibTeX | Duplicate IDs |
 |---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 2017 | archival | 660 | 660 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2018 | archival | 709 | 709 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2019 | archival | 799 | 799 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2020 | archival | 592 | 592 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2021 | archival | 586 | 586 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2022 | archival | 678 | 678 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2018 | archival | 731 | 731 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2019 | archival | 858 | 858 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2020 | archival | 674 | 674 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2021 | archival | 639 | 639 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2022 | archival | 766 | 766 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2023 | archival | 708 | 707 | 0 | 1 | 0 | 0 | 0 | 0 |
-| 2024 | archival | 876 | 876 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2025 | archival | 1,150 | 1,150 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2026 | archival | 832 | 832 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **7,590** | **7,589** | **0** | **1** | **0** | **0** | **0** | **0** |
+| 2024 | archival | 924 | 924 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2025 | archival | 1,202 | 1,202 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026 | archival | 876 | 876 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | **8,038** | **8,037** | **0** | **1** | **0** | **0** | **0** | **0** |
 
 ### ACL
 
@@ -313,7 +316,7 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | 2002 | archival | 65 | 65 | 0 | 0 | 10 | 0 | 0 | 0 |
 | 2003 | archival | 71 | 71 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 2004 | archival | 88 | 88 | 0 | 0 | 3 | 0 | 0 | 0 |
-| 2005 | archival | 77 | 77 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2005 | archival | 108 | 108 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2006 | archival | 272 | 272 | 0 | 0 | 3 | 0 | 0 | 0 |
 | 2007 | archival | 131 | 131 | 0 | 0 | 2 | 0 | 0 | 0 |
 | 2008 | archival | 187 | 187 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -335,7 +338,7 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | 2024 | archival | 940 | 940 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2025 | archival | 1,808 | 1,808 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026 | archival | 2,450 | 2,450 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **14,340** | **14,339** | **1** | **0** | **344** | **0** | **0** | **0** |
+| **Total** | | **14,371** | **14,370** | **1** | **0** | **344** | **0** | **0** | **0** |
 
 ### EMNLP
 
@@ -557,4 +560,34 @@ Which papers lack a valid PDF, and other paper-level exceptions, are listed in [
 | 2024 | archival | 544 | 544 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2025 | archival | 623 | 623 | 0 | 0 | 0 | 0 | 0 | 0 |
 | **Total** | | **2,769** | **2,769** | **0** | **0** | **0** | **0** | **0** | **0** |
+
+### TMLR
+
+| Year | Status | Papers | Valid PDFs | Missing PDFs | Invalid PDFs | Missing abstracts | Missing authors | Missing BibTeX | Duplicate IDs |
+|---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2022 | archival | 216 | 216 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2023 | archival | 611 | 611 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2024 | archival | 955 | 955 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2025 | archival | 1,432 | 1,432 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026 | archival | 2,155 | 2,155 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | **5,369** | **5,369** | **0** | **0** | **0** | **0** | **0** | **0** |
+
+### ACL Findings
+
+| Year | Status | Papers | Valid PDFs | Missing PDFs | Invalid PDFs | Missing abstracts | Missing authors | Missing BibTeX | Duplicate IDs |
+|---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2020 | archival | 447 | 447 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2022 | archival | 1,132 | 1,132 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2023 | archival | 2,194 | 2,194 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2024 | archival | 2,432 | 2,432 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2025 | archival | 3,414 | 3,414 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026 | archival | 5,246 | 5,246 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | **14,865** | **14,865** | **0** | **0** | **0** | **0** | **0** | **0** |
+
+### CVPR Findings
+
+| Year | Status | Papers | Valid PDFs | Missing PDFs | Invalid PDFs | Missing abstracts | Missing authors | Missing BibTeX | Duplicate IDs |
+|---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026 | archival | 941 | 941 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | **941** | **941** | **0** | **0** | **0** | **0** | **0** | **0** |
 

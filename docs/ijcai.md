@@ -25,8 +25,8 @@ removed or merged records) and editions not collected are listed in
 ## Track filtering
 
 Collected: the main track, special tracks and the survey track. The survey
-track and the special tracks of 2018, 2019, 2020 and 2022 were accepted on
-2026-12-26 and are not in the corpus yet. Left out: demos, doctoral consortium,
+track and the special tracks of 2018, 2019, 2020 and 2022 were added on
+2026-12-26, except for 2023, which is [held back](scope.md). Left out: demos, doctoral consortium,
 invited and early-career overviews, and the short versions of journal and
 sister-conference papers.
 

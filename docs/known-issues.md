@@ -73,12 +73,15 @@ Paper-level cases only. Abstracts backfilled in bulk with GROBID
 (`abstract_source: grobid`) are described in the data notes of
 [ACL](acl.md#data-notes), [EMNLP](emnlp.md#data-notes),
 [NAACL](naacl.md#data-notes), [EACL](eacl.md#data-notes),
-[COLING](coling.md#data-notes) and [AAMAS](aamas.md#data-notes). Other missing
+[COLING](coling.md#data-notes), [ACL Findings](aclfindings.md#data-notes) and
+[AAMAS](aamas.md#data-notes). Other missing
 abstracts appear in [statistics.md](../statistics.md). The erratum below is
 a validator exception.
 
 | Venue | Year | Paper | Abstract |
 |---|---:|---|---|
+| ACL Findings | 2024 | [Logical Closed Loop: Uncovering Object Hallucinations in Large Vision-Language Models](https://aclanthology.org/2024.findings-acl.414/)<br>`2024.findings-acl.414` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
+| CVPR Findings | 2026 | [RVLF: A Reinforcing Vision-Language Framework for Gloss-Free Sign Language Translation](https://openaccess.thecvf.com/content/CVPR2026F/papers/Rao_RVLF_A_Reinforcing_Vision-Language_Framework_for_Gloss-Free_Sign_Language_Translation_CVPRF_2026_paper.pdf)<br>`Rao_RVLF_A_Reinforcing_Vision-Language_Framework_for_Gloss-Free_Sign_Language_Translation_CVPRF_2026_paper` | Copied from the PDF's first page (`abstract_source: pdf_text`). The paper's own page returned 404 on 2026-12-26, so title, authors and pages come from the listing |
 | EMNLP | 2024 | [Intelligent Predictive Maintenance RAG framework for Power Plants: Enhancing QA with StyleDFS and Domain Specific Instruction Tuning](https://aclanthology.org/2024.emnlp-industry.61/)<br>`2024.emnlp-industry.61` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
 | EMNLP | 2024 | [MARS: Multilingual Aspect-centric Review Summarisation](https://aclanthology.org/2024.emnlp-industry.67/)<br>`2024.emnlp-industry.67` | Copied from the PDF's first page (`abstract_source: pdf_text`) |
 | NeurIPS | 2012 | [A dynamic excitatory-inhibitory network in a VLSI chip for spiking information reregistrations](https://papers.nips.cc/paper_files/paper/2012/hash/12780ea688a71dabc284b064add459a4-Abstract.html)<br>`12780ea688a71dabc284b064add459a4` | From the printed conference book (`abstract_source: conference_book`) |
@@ -159,6 +162,7 @@ under another venue.
 | Venue | Not collected | Reason |
 |---|---|---|
 | ACL | 1963–1978 | The [meeting history](https://aclanthology.org/www.mt-archive.info/Nerbonne-2002.pdf) records these years. The scraper uses Anthology `events/acl-[year]/` listings starting in 1979. |
+| ACL Findings | 2021 | Scraped, but held back until the abstract of [`2021.findings-acl.232`](https://aclanthology.org/2021.findings-acl.232/), whose PDF has no text layer, is settled. See [ACL Findings](aclfindings.md#data-notes). |
 | AISTATS | 1985, 1989, 1991, 1993 | The [meeting archive](https://aistats.org/other.html) lists these editions, and the [1993 site](https://aistats.org/aistats1993/) links to the published volume. The corpus starts with PMLR's 1995 reissue. |
 | COLT | Before 2011 | Not on PMLR; not implemented |
 | CVPR | Before 2013 | Not on `openaccess.thecvf.com`; not implemented |

@@ -33,7 +33,7 @@ invariants live in [`architecture.md`](./architecture.md); operational
 procedures in `operations.md` (host-local, not published). Points that
 remain decision-relevant:
 
-- **Baseline monitor.** Registered sources cover all 23 catalog venues. A
+- **Baseline monitor.** Registered sources cover all 25 catalog venues. A
   monitor change or a date estimate never authorizes an agent run; the
   scheduling-only hint bridge can advance an existing future check to its
   cooldown boundary, nothing more.

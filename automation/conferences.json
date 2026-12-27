@@ -113,6 +113,18 @@
       ]
     },
     {
+      "venue": "cvprfindings",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "official_html",
+          "url": "https://openaccess.thecvf.com/CVPR2026_findings?day=all",
+          "item_selector": "dt a[href]",
+          "minimum_count": 500
+        }
+      ]
+    },
+    {
       "venue": "iccv",
       "year": 2027,
       "sources": [
@@ -220,6 +232,18 @@
           "url": "https://jmlr.org/tmlr/papers/",
           "item_selector": "li.item p:-soup-contains(\" 2026\")",
           "minimum_count": 100
+        }
+      ]
+    },
+    {
+      "venue": "aclfindings",
+      "year": 2026,
+      "sources": [
+        {
+          "type": "official_html",
+          "url": "https://aclanthology.org/venues/findings/",
+          "item_selector": "a.align-middle[href^=\"/volumes/2026.findings-\"]",
+          "minimum_count": 1
         }
       ]
     },

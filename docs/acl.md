@@ -24,7 +24,7 @@ ACL Anthology event pages list many volumes per year — main proceedings,
 workshops, tutorials, findings, system demonstrations, and co-located events.
 Only the named conference's own proceedings are scraped: main (or
 long/short) papers plus the industry track. Findings volumes belong to a
-venue of their own (accepted 2026-12-26, not yet collected) and never count as
+venue of their own, [ACL Findings](aclfindings.md), and never count as
 this venue, whatever the cache says. System demonstrations and tutorials are
 left out; student research workshops, workshops and co-located conferences are
 separate publications, still an [open question](scope.md).
@@ -74,5 +74,8 @@ Settle an undecided one by adding a rule and recording it in
   written; its TEI is kept under `grobid_output_rejected/`, where the backfill
   cannot read it. The remaining empty abstracts are mostly papers without
   one, image-only scans and OCR-damaged 1980s–1990s scans.
+- **Poster and demo volume of 2005**: the 31 papers of `P05-3` were added on
+  2026-12-26 with GROBID abstracts. Those of 2003, 2004 and 2007 are
+  [held back](scope.md).
 - **2026 abstracts**: the few missing from the source page were filled with
   GROBID (`abstract_source: grobid`).

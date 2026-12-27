@@ -5,6 +5,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, PropertyMock, patch
 
 from bs4 import BeautifulSoup
@@ -17,6 +18,7 @@ from scrapers.base import BaseScraper
 from scrapers.colt import COLTScraper
 from scrapers.corl import CoRLScraper
 from scrapers.cvpr import CVPRScraper
+from scrapers.cvprfindings import CVPRFindingsScraper
 from scrapers.iccv import ICCVScraper
 from scrapers.iclr import ICLRScraper
 from scrapers.jmlr import JMLRScraper
@@ -27,6 +29,7 @@ from scrapers.ijcai import IJCAIScraper
 from scrapers.aamas import AAMASScraper
 from scrapers.colm import COLMScraper
 from scrapers.ecai import ECAIScraper
+from scrapers.aclfindings import ACLFindingsScraper
 from scrapers.tacl import TACLScraper
 from scrapers.tmlr import TMLRScraper
 from scrapers.track_policy import TrackClassifier, UndecidedTracksError
@@ -1434,9 +1437,78 @@ class NewVenueParserTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 scraper.get_paper_urls(2025)
 
+    @staticmethod
+    def _findings_session(pages):
+        def get(url, **_kwargs):
+            html = pages.get(url.removeprefix("https://aclanthology.org"))
+            return SimpleNamespace(content=html.encode()) if html else None
+        return get
+
+    def test_acl_findings_collects_every_volume_of_the_year(self):
+        def volume(volume_id, *numbers):
+            return "".join(
+                f'<strong><a class="align-middle" href="/{volume_id}.{n}/">'
+                f"Paper {n}</a></strong>" for n in numbers)
+        pages = {
+            "/venues/findings/": "".join(
+                f'<a class="align-middle" href="/volumes/{v}/">{title}</a>'
+                for v, title in (
+                    ("2025.findings-acl", "Findings: ACL 2025"),
+                    # Listed under the main conference's title.
+                    ("2025.findings-ijcnlp", "Proceedings of the 14th IJCNLP"),
+                    ("2024.findings-acl", "Findings: ACL 2024"),
+                    ("2025.acl-long", "ACL 2025"))),
+            "/volumes/2025.findings-acl/":
+                volume("2025.findings-acl", 0, 1, 10)
+                + volume("2025.acl-long", 7),
+            "/volumes/2025.findings-ijcnlp/":
+                volume("2025.findings-ijcnlp", 1),
+        }
+        scraper = ACLFindingsScraper()
+        with patch.object(scraper.session, "get",
+                          side_effect=self._findings_session(pages)):
+            self.assertEqual(scraper.get_paper_urls(2025), [
+                "https://aclanthology.org/2025.findings-acl.1/",
+                "https://aclanthology.org/2025.findings-acl.10/",
+                "https://aclanthology.org/2025.findings-ijcnlp.1/"])
+            self.assertEqual(scraper.get_paper_urls(2019), [])
+
+    def test_acl_findings_unreadable_volume_stops_the_year(self):
+        pages = {"/venues/findings/":
+                 '<a href="/volumes/2025.findings-acl/">Findings</a>'}
+        for body in (None, "<p>No papers here</p>"):
+            pages["/volumes/2025.findings-acl/"] = body
+            scraper = ACLFindingsScraper()
+            with patch.object(scraper.session, "get",
+                              side_effect=self._findings_session(pages)):
+                with self.assertRaises(RuntimeError):
+                    scraper.get_paper_urls(2025)
+
+    def test_cvpr_findings_reads_only_its_own_listing(self):
+        def entry(path):
+            return f'<dt class="ptitle"><br/><a href="{path}">Title</a></dt>'
+        paper = "/content/CVPR2026F/html/A_Paper_CVPRF_2026_paper.html"
+        pages = [
+            entry(paper) + entry(paper)
+            + entry("/content/CVPR2026/html/B_CVPR_2026_paper.html"),
+            None, "<p>No papers here</p>"]
+        responses = [SimpleNamespace(content=p.encode()) if p else None
+                     for p in pages]
+        scraper = CVPRFindingsScraper()
+        self.assertEqual(scraper.conference, "cvprfindings")
+        with patch.object(scraper.session, "get",
+                          side_effect=responses) as get:
+            self.assertEqual(scraper.get_paper_urls(2026),
+                             ["https://openaccess.thecvf.com" + paper])
+            get.assert_called_with(
+                "https://openaccess.thecvf.com/CVPR2026_findings?day=all")
+            for _ in range(2):
+                with self.assertRaises(RuntimeError):
+                    scraper.get_paper_urls(2026)
+
     def test_new_venues_have_bibtex_templates(self):
-        for conf in ("tacl", "tmlr", "eacl", "coling", "colm", "corl",
-                     "aamas", "ecai"):
+        for conf in ("tacl", "tmlr", "aclfindings", "cvprfindings", "eacl",
+                     "coling", "colm", "corl", "aamas", "ecai"):
             paper = {"id": "x", "title": "A Useful Paper",
                      "authors": ["Ada Lovelace"], "year": 2025, "conference": conf}
             assign_bibtex([paper])
@@ -1457,7 +1529,9 @@ class MonitorTests(unittest.TestCase):
                 ("uai", 2026), ("cvpr", 2026), ("iccv", 2027),
                 ("eccv", 2026), ("aaai", 2026), ("jmlr", 2026),
                 ("acl", 2026), ("emnlp", 2026), ("naacl", 2027),
-                ("tacl", 2026), ("tmlr", 2026), ("eacl", 2026), ("coling", 2026),
+                ("tacl", 2026), ("tmlr", 2026), ("aclfindings", 2026),
+                ("cvprfindings", 2026),
+                ("eacl", 2026), ("coling", 2026),
                 ("colm", 2026), ("corl", 2026), ("aamas", 2026),
                 ("ecai", 2026),
             })
