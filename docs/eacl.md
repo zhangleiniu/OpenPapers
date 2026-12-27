@@ -31,8 +31,8 @@ rule from that policy on 2026-12-03, not by Gemini. Included volumes:
 `E83-1` … `E95-1`, `E99-1`, `E03-1`, `E06-1`, `E09-1`, `E12-1`, `E14-1` +
 `E14-4` (short papers), `E17-1` + `E17-2`, `2021.eacl-main`,
 `2023.eacl-main`, `2024.eacl-long` + `-short`, `2026.eacl-long` + `-short` +
-`-industry`. A year missing from the cache falls back to Gemini labeling;
-edit the cache and rerun to correct a year.
+`-industry`. A year missing from the cache is decided as described
+for [ACL](./acl.md#track-filtering).
 
 ## Data fields
 

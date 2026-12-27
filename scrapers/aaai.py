@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 from typing import List, Dict, Optional
 
 from .base import BaseScraper
+from .track_policy import TrackClassifier, normalize_name
 from config import CACHE_DIR
 from utils import create_gemini_model, llm_json_config
 
@@ -26,27 +27,20 @@ _USER_AGENT = "paper-metadata-client/1.0"
 _CHALLENGE_MARKER = b"/.within.website/"
 
 # ── System prompt: issue-level classification ─────────────────────────────────
+# Sections decide what is collected (scrapers/track_policy.py), so an issue is
+# skipped here only when nothing in it can be an AAAI paper.
 _ISSUE_SYSTEM_PROMPT = """\
-You are classifying AAAI journal issues.
+You are screening issues of the AAAI proceedings journal. A later step judges
+each section inside an issue; you only decide which issues are worth opening.
 
-For each issue, decide whether it is part of the main AAAI conference proceedings
-for a given target year — i.e., it primarily contains full technical papers from
-the main AAAI conference program.
+Mark is_main_aaai as FALSE only when the title shows that the whole issue is:
+  - from a different conference year than the target year;
+  - only IAAI or only EAAI, which are separate conferences; or
+  - only student abstracts, consortia, demonstrations or workshops.
 
-Mark is_main_aaai as TRUE for:
-  - Technical Tracks of AAAI (any number)
-  - Special Tracks of AAAI (e.g. AI Alignment, AI for Social Impact, Senior Member
-    Presentations, New Faculty Highlights, Journal Track, Safe/Robust/Responsible AI)
-  - Mixed issues that bundle AAAI technical/special content with other content
-    (e.g. "IAAI-25, EAAI-25, AAAI-25 Student Abstracts...") — include these so
-    section-level filtering can exclude the non-AAAI parts later.
-
-Mark is_main_aaai as FALSE for:
-  - Issues from a different conference year than the target year
-  - Issues that are exclusively IAAI (Innovative Applications of AI) with no
-    AAAI main-track content
-  - Exclusively student paper / undergraduate consortium / doctoral consortium issues
-  - Exclusively demonstration or workshop issues
+Mark is_main_aaai as TRUE for every other issue: technical tracks, special
+tracks, journal track, any new kind of track, mixed issues that bundle AAAI
+papers with other content, and any issue you are unsure about.
 
 Respond with a JSON object only — no explanation, no markdown fences.
 Schema:
@@ -57,47 +51,6 @@ Schema:
   ]
 }
 """
-
-# ── System prompt: section/track-level classification ─────────────────────────
-_TRACK_SYSTEM_PROMPT = """\
-You are classifying sections within an AAAI conference proceedings issue.
-
-For each section name, decide whether it contains regular full papers from the
-main AAAI conference program (is_regular_paper: true).
-
-Mark is_regular_paper as TRUE for:
-  - AAAI Technical Tracks (any topic area: machine learning, NLP, vision, etc.)
-  - AAAI Special Tracks (AI Alignment, AI for Social Impact, Senior Member
-    Presentations, New Faculty Highlights, Journal Track,
-    Safe/Robust/Responsible AI, etc.)
-
-Mark is_regular_paper as FALSE for:
-  - IAAI (Innovative Applications of AI) tracks
-  - EAAI (Educational Advances in AI) tracks
-  - Student abstract or student paper tracks
-  - Undergraduate or doctoral consortium tracks
-  - System demonstration tracks
-  - Workshop sections
-  - Anything not clearly part of the main AAAI full-paper program
-
-Respond with a JSON object only — no explanation, no markdown fences.
-Schema:
-{
-  "tracks": [
-    {"name": "<exact name as given>", "is_regular_paper": true | false, "reason": "brief phrase"},
-    ...
-  ]
-}
-"""
-
-
-def _normalize_name(name: str) -> str:
-    """Collapse whitespace runs, which the LLM does not echo back reliably.
-
-    AAAI-23 has "AAAI Technical Track on  Machine Learning II" with two
-    spaces; an exact comparison drops the whole section.
-    """
-    return " ".join(name.split())
 
 
 class AAAIScraper(BaseScraper):
@@ -112,7 +65,8 @@ class AAAIScraper(BaseScraper):
         super().__init__('aaai')
         self.session.session.headers['User-Agent'] = _USER_AGENT
         self.issue_model = create_gemini_model(_ISSUE_SYSTEM_PROMPT)
-        self.track_model = create_gemini_model(_TRACK_SYSTEM_PROMPT)
+        self.classifier = TrackClassifier(
+            'aaai', lambda prompt: create_gemini_model(prompt))
 
     def _get(self, url: str, **kwargs):
         """Fetch ``url``; return None on failure, including a challenge page."""
@@ -355,16 +309,18 @@ class AAAIScraper(BaseScraper):
                 raise RuntimeError(f"LLM issue labelling failed for year={year}")
 
             # Map label back by title
-            label_map = {
-                _normalize_name(item["title"]): item["is_main_aaai"]
-                for item in result
-            }
+            label_map = {normalize_name(item["title"]): item for item in result}
             for issue in group:
-                label = label_map.get(_normalize_name(issue["title"]))
+                answer = label_map.get(normalize_name(issue["title"]), {})
+                label = answer.get("is_main_aaai")
                 if not isinstance(label, bool):
                     raise RuntimeError(f"LLM returned no label for {issue['title']!r}")
                 issue["is_main_aaai"] = label
-                logger.debug(f"  {'✓' if issue['is_main_aaai'] else '✗'} {issue['title']}")
+                issue["reason"] = str(answer.get("reason") or "")
+                if not label:
+                    logger.warning("AAAI issue not collected: %s (%s): %s",
+                                   issue["title"], issue.get("series"),
+                                   issue["reason"])
 
     def _auto_label_issues(self, year: Optional[int], issues: List[Dict]) -> Optional[List[Dict]]:
         """Call Gemini to classify a batch of issues. Returns list of {title, is_main_aaai} or None."""
@@ -405,17 +361,10 @@ class AAAIScraper(BaseScraper):
                 logger.error(f"  No sections found on {issue_url}")
                 return None
 
-            labelled = self._auto_label_tracks(issue_url, section_names)
-            if labelled is None:
-                logger.error(f"  Track labelling failed for {issue_url}")
-                return None
-            labelled_names = {_normalize_name(t["name"]) for t in labelled}
-            unlabelled = [n for n in section_names
-                          if _normalize_name(n) not in labelled_names]
-            if unlabelled:
-                logger.error(f"  No label returned for sections {unlabelled} of {issue_url}")
-                return None
-
+            labelled = [
+                {**e, "is_regular_paper": e["decision"] == "include"}
+                for e in self.classifier.decide(
+                    f"AAAI issue {issue_url}", section_names)]
             tracks_cache[issue_url] = {"tracks": labelled}
             self._save_tracks_cache(tracks_cache)
 
@@ -445,30 +394,6 @@ class AAAIScraper(BaseScraper):
             logger.error(f"Failed to fetch sections from {issue_url}: {e}")
             return None
 
-    def _auto_label_tracks(self, issue_url: str, section_names: List[str]) -> Optional[List[Dict]]:
-        """Call Gemini to classify sections. Returns list of {name, is_regular_paper} or None."""
-        if not self.track_model:
-            logger.error("Track model not initialised — cannot label sections.")
-            return None
-
-        user_message = (
-            f"Issue URL: {issue_url}\n\n"
-            "Sections:\n" +
-            "\n".join(f"- {name}" for name in section_names)
-        )
-        try:
-            response = self.track_model.generate_content(user_message, generation_config=llm_json_config())
-            if not response.text:
-                return None
-            parsed = json.loads(response.text.strip())
-            tracks = parsed.get("tracks", [])
-            for t in tracks:
-                logger.debug(f"  {'✓' if t.get('is_regular_paper') else '✗'} {t['name']}")
-            return tracks
-        except Exception as e:
-            logger.error(f"Track LLM call failed for {issue_url}: {e}")
-            return None
-
     # ──────────────────────────────────────────────────────────────────────────
     # Paper URL extraction (section-aware)
     # ──────────────────────────────────────────────────────────────────────────
@@ -490,14 +415,14 @@ class AAAIScraper(BaseScraper):
             if not sections_div:
                 return []
 
-            regular_set = {_normalize_name(name) for name in regular_sections}
+            regular_set = {normalize_name(name) for name in regular_sections}
 
             for section_div in sections_div.find_all("div", class_="section"):
                 h2 = section_div.find("h2")
                 if not h2:
                     continue
                 track_title = h2.get_text(strip=True)
-                if _normalize_name(track_title) not in regular_set:
+                if normalize_name(track_title) not in regular_set:
                     logger.debug(f"  Skipping section: {track_title}")
                     continue
 

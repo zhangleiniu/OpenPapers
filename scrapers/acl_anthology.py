@@ -18,33 +18,11 @@ from bs4 import BeautifulSoup
 from typing import List, Dict, Optional
 
 from .base import BaseScraper
+from .track_policy import TrackClassifier, fixed_decision
 from config import CACHE_DIR
-from utils import create_gemini_model, llm_json_config, parse_bibtex_fields
+from utils import create_gemini_model, parse_bibtex_fields
 
 logger = logging.getLogger(__name__)
-
-_SYSTEM_PROMPT = """\
-You are a helper that classifies academic conference proceedings volumes.
-Given a conference name, year, and a list of volume titles, decide which
-volumes are the main conference proceedings — the primary full-paper track(s)
-of the named conference itself.
-
-Mark is_full_regular as true for: main conference long papers, short papers,
-and industry track papers published as part of the named conference.
-
-Mark is_full_regular as false for: Findings volumes, workshops, tutorials,
-tutorial abstracts, student research workshops, system demonstrations, shared
-tasks, and co-located events not part of the named conference.
-
-Respond with a JSON object only, no explanation, no markdown fences.
-Schema:
-{
-  "tracks": [
-    {"name": "<exact name as given>", "is_full_regular": true | false},
-    ...
-  ]
-}
-"""
 
 
 class ACLAnthologyScraper(BaseScraper):
@@ -61,9 +39,9 @@ class ACLAnthologyScraper(BaseScraper):
     def __init__(self, conference: str):
         super().__init__(conference)
         self._cache_path = CACHE_DIR / f"{conference}_tracks.json"
-        # Created on first use: cached years never need Vertex AI.
-        self.model = None
-        self._model_initialized = False
+        # Gemini is reached only on first use: cached years never need it.
+        self.classifier = TrackClassifier(
+            conference, lambda prompt: create_gemini_model(prompt))
 
     # ------------------------------------------------------------------
     # Public interface
@@ -72,8 +50,8 @@ class ACLAnthologyScraper(BaseScraper):
     def get_paper_urls(self, year: int) -> List[str]:
         """Return paper URLs for the given year.
 
-        On first run, calls Gemini to identify main-conference tracks and
-        caches the result. Subsequent runs load from cache.
+        On first run, decides which volumes to collect and caches the
+        result. Subsequent runs load from cache.
         """
         conf = self.conference.upper()
         logger.info(f"Getting {conf} {year} paper URLs...")
@@ -180,82 +158,32 @@ class ACLAnthologyScraper(BaseScraper):
     # ------------------------------------------------------------------
 
     def _get_relevant_tracks(self, year: int, all_track_names: list) -> list:
-        """Return track names identified as main-conference proceedings.
+        """Return the volumes to collect, deciding those not yet cached.
 
-        Loads from cache if the year is already labeled. Otherwise calls
-        Gemini to label. If the API fails, writes a skeleton for manual
-        editing and returns [].
+        Raises RuntimeError, and caches nothing, when a volume is undecided or
+        the classification fails.
         """
-        conf = self.conference.upper()
         year_str = str(year)
         labeled = self._load_labeled()
-
-        if year_str not in labeled:
-            logger.info(f"No labeled data for {conf} {year}. Attempting auto-labeling...")
-            year_data = self._auto_label(year, all_track_names)
-
-            if not year_data:
-                logger.warning(f"Auto-labeling could not be completed for {conf} {year}.")
-                year_data = {
-                    "tracks": [{"name": name, "is_full_regular": False} for name in all_track_names]
-                }
-                labeled[year_str] = year_data
-                self._save_labeled(labeled)
-                logger.error(
-                    f"Auto-labeling failed for {conf} {year}. "
-                    f"Please manually edit {self._cache_path} and set "
-                    f"'is_full_regular': true for main tracks, then rerun."
-                )
-                return []
-
-            labeled[year_str] = year_data
+        tracks = labeled.get(year_str, {}).get("tracks", [])
+        cached = {t["name"] for t in tracks}
+        # The page can list more than it did when the year was cached.
+        new = [name for name in all_track_names if name not in cached]
+        if new:
+            entries = self.classifier.decide(f"{self.conference.upper()} {year}", new)
+            labeled[year_str] = {"tracks": tracks + [
+                {**e, "is_full_regular": e["decision"] == "include"}
+                for e in entries]}
             self._save_labeled(labeled)
 
-        # Findings is a separate publication, never part of the main
-        # proceedings, whatever an older cache entry or the model says.
-        return [
-            t["name"]
-            for t in labeled[year_str]["tracks"]
-            if t.get("is_full_regular") and "findings" not in t["name"].lower()
-        ]
+        # A volume recorded as another publication (Findings) stays out of
+        # this venue even if an older cache entry included it.
+        return [t["name"] for t in labeled[year_str]["tracks"]
+                if t.get("is_full_regular") and not self._is_separate(t["name"])]
 
-    def _auto_label(self, year: int, track_names: list) -> Optional[dict]:
-        """Call Gemini to label tracks. Returns dict or None on failure."""
-        if not self._model_initialized:
-            self.model = create_gemini_model(_SYSTEM_PROMPT)
-            self._model_initialized = True
-        if not self.model:
-            logger.error("Gemini model not initialized. Skipping API call.")
-            return None
-
-        conf = self.conference.upper()
-        user_message = (
-            f"Conference: {conf}\n"
-            f"Year: {year}\n\n"
-            f"Volumes:\n" +
-            "\n".join(f"- {name}" for name in track_names)
-        )
-
-        try:
-            response = self.model.generate_content(
-                user_message,
-                generation_config=llm_json_config()
-            )
-            if not response.text:
-                return None
-
-            result = json.loads(response.text.strip())
-            if "tracks" not in result or not isinstance(result["tracks"], list):
-                logger.error(f"Unexpected JSON structure from Gemini for {conf} {year}")
-                return None
-
-            main = [t["name"] for t in result["tracks"] if t.get("is_full_regular")]
-            logger.info(f"Auto-labeled {conf} {year}: main tracks = {main}")
-            return result
-
-        except Exception as e:
-            logger.error(f"Gemini API call or parsing failed: {e}")
-            return None
+    def _is_separate(self, name: str) -> bool:
+        decision = fixed_decision(self.conference, name)
+        return decision is not None and decision["decision"] == "separate"
 
     def _load_labeled(self) -> dict:
         if self._cache_path.exists():

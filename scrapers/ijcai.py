@@ -3,41 +3,38 @@
 HTML structure of ijcai.org (verified):
 
   Proceedings page: https://www.ijcai.org/proceedings/{year}/
-    <div class="section">
-      <div class="section_title"><h3>Track Name</h3></div>
-      <div class="subsection">
-        <div class="paper_wrapper paper-row">
+    <section class="section">
+      <h2 class="volume-section">Track Name</h2>
+      <section class="subsection">            (main track only: subject areas)
+        <h3 class="volume-subsection">Machine Learning</h3>
+        <ul class="paper-list"><li class="paper_wrapper paper-row">
           <a class="title" href="/proceedings/{year}/{id}">Paper Title</a>
-          <div class="authors">...</div>
-          <div class="details">Pages 3-11</div>
-        </div>
-      </div>
-    </div>
+        </li></ul>
+      </section>
+    </section>
+  Until 2026-12 the heading was <div class="section_title"><h3> inside a <div
+  class="section">; both forms are read.
 
   Paper page: https://www.ijcai.org/proceedings/{year}/{id}
     <h1 class="article__title">Paper Title</h1>
     <p class="article__authors">
       <span title="Affiliation"><a href="...">Author One</a></span>, ...
     </p>
-    <a class="action action--pdf" href="/proceedings/{year}/0001.pdf">
-    <a class="action action--bib" href="/proceedings/{year}/bibtex/{id}">
-    <div class="article__abstract">
-      <p class="eyebrow">Abstract</p>
+    <a class="action" href="/proceedings/{year}/0001.pdf">
+    <a class="action" href="/proceedings/{year}/bibtex/{id}">
+    <section class="article__abstract">     (a <div> until 2026-12)
+      <h2>Abstract</h2>
       <p>Abstract text...</p>
-    </div>
+    </section>
     The page also embeds the paper's full text, so its other <h1>/<h2> tags
     are section headings, not the title or authors.
 
 Track filtering:
-  IJCAI proceedings contain many tracks (main track, workshops, special
-  tracks, etc.). Only main-conference proceedings are scraped, as
-  determined by Gemini (via Vertex AI) on first run, cached in
-  data/cache/ijcai_tracks.json. To correct a mislabeled year, edit
-  the cache file directly and rerun.
-
-  If the API call fails, a skeleton entry with all tracks set to
-  is_full_regular: false is written to the cache file, and the run is
-  aborted with instructions to label manually.
+  Every track is judged by scrapers/track_policy.py (fixed rules first, then
+  Gemini for names no rule covers). Decisions are cached in
+  data/cache/ijcai_tracks.json; to correct one, edit the cache and rerun.
+  An undecided track or a failed classification stops the run and caches
+  nothing.
 """
 
 import re
@@ -48,8 +45,9 @@ from typing import List, Dict, Optional
 from urllib.parse import urljoin
 
 from .base import BaseScraper
+from .track_policy import TrackClassifier
 from config import CACHE_DIR
-from utils import create_gemini_model, llm_json_config, parse_bibtex_fields
+from utils import create_gemini_model, parse_bibtex_fields
 
 logger = logging.getLogger(__name__)
 
@@ -59,25 +57,7 @@ _ACCEPTED_LISTS = {
     2026: "https://2026.ijcai.org/accepted-papers/?ijtrack=main-track",
 }
 
-_SYSTEM_PROMPT = """\
-You are a helper that classifies academic conference proceedings tracks.
-Given a conference name, year, and a list of track titles, decide which
-tracks are the main conference proceedings — the primary full-paper track(s)
-of the named conference itself.
-
-Mark is_full_regular as false for: workshops, tutorials, special tracks,
-demonstrations, doctoral consortium, surveys, and co-located events not
-part of the main conference.
-
-Respond with a JSON object only, no explanation, no markdown fences.
-Schema:
-{
-  "tracks": [
-    {"name": "<exact name as given>", "is_full_regular": true | false},
-    ...
-  ]
-}
-"""
+_TRACK_HEADINGS = "h2.volume-section, div.section_title h3"
 
 
 class IJCAIScraper(BaseScraper):
@@ -91,8 +71,9 @@ class IJCAIScraper(BaseScraper):
 
     def __init__(self):
         super().__init__('ijcai')
-        self.model = None
-        self._model_initialized = False
+        # Gemini is reached only on first use: decided years never need it.
+        self.classifier = TrackClassifier(
+            'ijcai', lambda prompt: create_gemini_model(prompt))
         self._accepted_papers: Dict[str, Dict] = {}
 
     # ------------------------------------------------------------------
@@ -102,8 +83,8 @@ class IJCAIScraper(BaseScraper):
     def get_paper_urls(self, year: int) -> List[str]:
         """Return paper URLs for a given IJCAI year.
 
-        On first run for a given year, calls the Gemini API to identify
-        main-conference tracks and caches the result in data/cache/ijcai_tracks.json.
+        On first run for a given year, decides which tracks to collect and
+        caches the result in data/cache/ijcai_tracks.json.
         """
         logger.info(f"Getting IJCAI {year} paper URLs...")
 
@@ -126,14 +107,11 @@ class IJCAIScraper(BaseScraper):
         soup = BeautifulSoup(response.content, 'html.parser')
         paper_urls = []
 
-        for section in soup.find_all('div', class_='section'):
-            h3 = section.find('h3')
-            if not h3:
+        for heading in soup.select(_TRACK_HEADINGS):
+            if heading.get_text(strip=True).lower() not in relevant_tracks:
                 continue
-            track_name = h3.get_text(strip=True).lower()
-            if track_name not in relevant_tracks:
-                continue
-            for a_tag in section.select('div.paper_wrapper a.title[href]'):
+            section = heading.find_parent(class_='section')
+            for a_tag in section.select('.paper_wrapper a.title[href]'):
                 paper_urls.append(urljoin(self.base_url, a_tag['href']))
 
         logger.info(f"Found {len(paper_urls)} papers for IJCAI {year}")
@@ -265,87 +243,35 @@ class IJCAIScraper(BaseScraper):
             logger.error(f"Failed to fetch {url}")
             return []
         soup = BeautifulSoup(response.content, 'html.parser')
-        track_names = set()
-        for section in soup.find_all('div', class_='section_title'):
-            h3 = section.find('h3')
-            if h3:
-                track_names.add(h3.get_text(strip=True).lower())
-        return list(track_names)
+        return list(dict.fromkeys(
+            heading.get_text(strip=True).lower()
+            for heading in soup.select(_TRACK_HEADINGS)))
 
     # ------------------------------------------------------------------
     # Track labeling
     # ------------------------------------------------------------------
 
     def _get_relevant_tracks(self, year: int, all_track_names: list) -> list:
-        """Return track names identified as main-conference proceedings.
+        """Return the tracks to collect, deciding those not yet in the cache.
 
-        Loads from data/cache/ijcai_tracks.json if the year is already cached.
-        Otherwise calls Gemini API to label. If API fails, writes a skeleton
-        for manual labeling and returns [].
+        Raises RuntimeError, and caches nothing, when a track is undecided or
+        the classification fails.
         """
         year_str = str(year)
         labeled = self._load_labeled()
-
-        if year_str not in labeled:
-            logger.info(f"No labeled data for IJCAI {year}. Attempting auto-labeling...")
-
-            year_data = self._auto_label(year, all_track_names)
-
-            if not year_data:
-                logger.warning(f"Auto-labeling could not be completed for IJCAI {year}.")
-                year_data = {
-                    "tracks": [{"name": name, "is_full_regular": False} for name in all_track_names]
-                }
-                labeled[year_str] = year_data
-                self._save_labeled(labeled)
-                logger.error(f"Auto-labeling failed for IJCAI {year}. Please manually edit {_LABELED_PATH} and set 'is_full_regular': true for main tracks, then rerun.")
-                return []
-
-            labeled[year_str] = year_data
+        tracks = labeled.get(year_str, {}).get("tracks", [])
+        cached = {t["name"] for t in tracks}
+        # The page can list more than it did when the year was cached.
+        new = [name for name in all_track_names if name not in cached]
+        if new:
+            entries = self.classifier.decide(f"IJCAI {year}", new)
+            labeled[year_str] = {"tracks": tracks + [
+                {**e, "is_full_regular": e["decision"] == "include"}
+                for e in entries]}
             self._save_labeled(labeled)
 
-        return [
-            t["name"]
-            for t in labeled[year_str]["tracks"]
-            if t.get("is_full_regular")
-        ]
-
-    def _auto_label(self, year: int, track_names: list) -> Optional[dict]:
-        """Call Gemini API to label tracks. Returns dict or None on failure."""
-        if not self._model_initialized:
-            self.model = create_gemini_model(_SYSTEM_PROMPT)
-            self._model_initialized = True
-        if not self.model:
-            logger.error("Gemini model not initialized. Skipping API call.")
-            return None
-
-        user_message = (
-            f"Conference: IJCAI\n"
-            f"Year: {year}\n\n"
-            f"Tracks:\n" +
-            "\n".join(f"- {name}" for name in track_names)
-        )
-
-        try:
-            response = self.model.generate_content(
-                user_message,
-                generation_config=llm_json_config()
-            )
-            if not response.text:
-                return None
-
-            result = json.loads(response.text.strip())
-            if "tracks" not in result or not isinstance(result["tracks"], list):
-                logger.error(f"Unexpected JSON structure from Gemini for IJCAI {year}")
-                return None
-
-            main = [t["name"] for t in result["tracks"] if t.get("is_full_regular")]
-            logger.info(f"Auto-labeled IJCAI {year}: main tracks = {main}")
-            return result
-
-        except Exception as e:
-            logger.error(f"Gemini API call or parsing failed: {e}")
-            return None
+        return [t["name"] for t in labeled[year_str]["tracks"]
+                if t.get("is_full_regular")]
 
     def _load_labeled(self) -> dict:
         if _LABELED_PATH.exists():
@@ -378,10 +304,10 @@ class IJCAIScraper(BaseScraper):
         return [name for name in names if name]
 
     def _extract_abstract(self, soup: BeautifulSoup) -> str:
-        div = soup.find('div', class_='article__abstract')
-        if not div:
+        block = soup.find(class_='article__abstract')
+        if not block:
             return ""
-        paragraphs = [p.get_text(' ', strip=True) for p in div.find_all('p')
+        paragraphs = [p.get_text(' ', strip=True) for p in block.find_all('p')
                       if 'eyebrow' not in (p.get('class') or [])]
         return re.sub(r'\s+', ' ', ' '.join(paragraphs)).strip()
 
@@ -390,14 +316,14 @@ class IJCAIScraper(BaseScraper):
         return f"{match.group(1)}-{match.group(2)}" if match else ""
 
     def _extract_pdf_url(self, soup: BeautifulSoup, page_url: str) -> str:
-        a_tag = soup.select_one('a.action--pdf[href]')
+        a_tag = soup.select_one('a.action[href$=".pdf"]')
         return urljoin(page_url, a_tag['href']) if a_tag else ""
 
     def _fetch_bibtex_extra(self, soup: BeautifulSoup, page_url: str) -> Dict[str, str]:
         """Fetch ijcai.org's own BibTeX export (linked as the "BibTeX"
         download button) for editor/pages/doi/note fields our generic
         template doesn't have. One extra request per paper."""
-        bib_link = soup.select_one('a.action--bib[href]')
+        bib_link = soup.select_one('a.action[href*="/bibtex/"]')
         if not bib_link:
             return {}
         bib_url = urljoin(page_url, bib_link['href'])

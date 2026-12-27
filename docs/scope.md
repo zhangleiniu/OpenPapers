@@ -4,7 +4,7 @@ The tracks a scraper collects are past decisions, not the definition of the
 corpus. Judge a group of papers by what the corpus is for: citation analysis,
 research recommendation, and dataset work.
 
-Proposed rule (2026-12-26, not yet confirmed by the maintainer):
+Rule (confirmed by the maintainer on 2026-12-26):
 
 1. Collect peer-reviewed full AI/ML papers that researchers are likely to cite.
 2. File each paper once, under the venue that published it. A journal paper
@@ -13,6 +13,12 @@ Proposed rule (2026-12-26, not yet confirmed by the maintainer):
    short versions of papers published elsewhere.
 4. Record every group left out here or in the venue's page, with the reason.
    A group with no record is an open question, not an exclusion.
+
+The ACL-family, IJCAI and AAAI scrapers apply this through
+`scrapers/track_policy.py`: decisions recorded here are fixed rules there, and
+Gemini judges only track names no rule covers. When it is not sure, the run
+stops for a maintainer's decision. Labels cached for earlier years are kept
+until a change to them is approved.
 
 ## Audit of 2026-12-26
 
@@ -30,6 +36,13 @@ Counts come from the official listings, matched to the corpus by title.
 | ECAI: PAIS (2023–2025) | 82 | None | Open. Applied full papers of a co-located conference |
 | AAAI: IAAI and EAAI | Not counted | None | Open. Separate co-located conferences |
 | IJCAI journal track and sister-conference papers | Not totalled | None | Leave out under rule 3. AAAI's journal track is collected, so the two venues differ |
+| Workshops and conferences co-located with the ACL family (WMT, CoNLL, *SEM, IWSLT and others) | About 700 volumes | None | Open. Peer-reviewed, but separate publications |
+| ACL-family student research workshops | 43 volumes | None | Open |
+| ACL poster and demo volumes of 2003, 2004, 2005 and 2007 (`P03-2`, `P04-3`, `P05-3`, `P07-2`) | About 160 | None | Accepted 2026-12-26; not yet collected. Short papers and demos in one volume |
+| IJCAI 2023 "AI for Good - Projects" | 8 | None | Accepted 2026-12-26; not yet collected |
+| IJCAI Early Career | Not totalled | None | Leave out under rule 1: researchers' overviews of their own work |
+| COLING 1969: two abstract collections, an index and two bulletins | 5 volumes | All | Leave out (decided 2026-12-26); not yet removed. Not full papers |
+| AAAI: journal track, senior member papers, new faculty highlights | Not counted | All | Open. Partly short versions or overviews, which rule 3 leaves out elsewhere |
 | AAMAS: excluded sections | Not counted | None | Not checked: ifaamas.org did not respond |
 
 No missing track was found in the NeurIPS (2022–2026), ICML (2021–2026) or

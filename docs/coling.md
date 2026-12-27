@@ -37,8 +37,7 @@ choices:
 
 The labels in `$SCRAPER_DATA_ROOT/cache/coling_tracks.json` were written by
 rule from that policy on 2026-12-03, not by Gemini. A year missing from the
-cache falls back to Gemini labeling; edit the cache and rerun to correct a
-year.
+cache is decided as described for [ACL](./acl.md#track-filtering).
 
 ## Data fields
 

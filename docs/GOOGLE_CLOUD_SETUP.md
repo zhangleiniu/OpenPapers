@@ -63,12 +63,14 @@ On first run for a given conference year, each scraper:
 
 1. Fetches the list of issues or track sections from the conference's
    proceedings page.
-2. Sends the list to Gemini, which returns a JSON object identifying which
-   entries are main-conference proceedings.
+2. Applies the recorded decisions in `scrapers/track_policy.py`, and asks Gemini
+   only about names they do not cover. An "uncertain" answer or a failed call
+   stops the run ([inclusion rule](scope.md)).
 3. Caches the result in `data/cache/{conference}_tracks.json` (AAAI also uses
    a separate `data/cache/aaai_pages.json` for issue-level filtering).
 
-On subsequent runs, the cached result is used directly — no API call is made.
+On subsequent runs, the cached result is used directly; the API is called only
+for names that were not listed before.
 
 **Manual overrides**: if Gemini misclassifies a track or issue, edit the
 relevant cache file directly (set `"is_full_regular": false` → `true`, or

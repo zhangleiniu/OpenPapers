@@ -24,18 +24,21 @@ removed or merged records) and editions not collected are listed in
 
 ## Track filtering
 
-IJCAI proceedings pages list many tracks — main track, workshops, special
-tracks, demonstrations, doctoral consortium, surveys, etc. Only
-main-conference proceedings are scraped.
+Collected: the main track, special tracks and the survey track. The survey
+track and the special tracks of 2018, 2019, 2020 and 2022 were accepted on
+2026-12-26 and are not in the corpus yet. Left out: demos, doctoral consortium,
+invited and early-career overviews, and the short versions of journal and
+sister-conference papers.
 
-On first run for a given year, the full track list is sent to Gemini (via
-Vertex AI) for classification. The result is cached in
-`data/cache/ijcai_tracks.json`. If the model mislabels a year, edit the
-cache file directly and rerun — the cached result will be used as-is.
+Each track is decided by `scrapers/track_policy.py` under the
+[inclusion rule](scope.md): recorded decisions are fixed rules, and Gemini (via
+Vertex AI) judges only names no rule covers. The decision and its reason are
+cached in `data/cache/ijcai_tracks.json`; to correct one, edit the cache and rerun.
+A track added to the page after its year was cached is judged on the next run.
 
-If the API call fails, a skeleton entry with all tracks set to
-`is_full_regular: false` is written to the cache file, and the run is
-aborted with instructions to label manually.
+An undecided track or a failed Gemini call stops the run and caches nothing.
+Settle an undecided one by adding a rule and recording it in
+[scope](scope.md).
 
 The 2026 accepted-paper fallback does not use Gemini: the official page exposes
 an explicit `main-track` filter and count.

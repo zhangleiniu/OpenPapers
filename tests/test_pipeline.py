@@ -29,6 +29,7 @@ from scrapers.colm import COLMScraper
 from scrapers.ecai import ECAIScraper
 from scrapers.tacl import TACLScraper
 from scrapers.tmlr import TMLRScraper
+from scrapers.track_policy import TrackClassifier, UndecidedTracksError
 from scrapers.openreview import OpenReviewClient
 from scrapers.uai import UAIScraper
 from postprocessing.backfill_missing_metadata_fields import enrich_papers
@@ -788,6 +789,25 @@ class SourceLifecycleTests(unittest.TestCase):
         self.assertEqual(scraper._extract_pdf_url(soup, url),
                          "https://www.ijcai.org/proceedings/2026/0001.pdf")
 
+    def test_ijcai_reads_the_2026_12_paper_page_markup(self):
+        page = Mock(content=b"""<h1 class="article__title">T</h1>
+          <p class="article__authors"><span title="X"><a href="/a">Ada L</a></span></p>
+          <div class="article__actions">
+            <a class="action" href="/proceedings/2018/0755.pdf">Download</a>
+            <a class="action" href="/proceedings/2018/bibtex/755">BibTeX</a>
+            <a class="action" href="#cite">Cite</a></div>
+          <section class="article__abstract"><h2>Abstract</h2><p>We propose.</p>
+          </section>""")
+        bib = Mock(text="@inproceedings{x,\n  doi = {10.24963/ijcai.2018/755},\n}")
+        scraper = IJCAIScraper()
+        scraper.session = Mock()
+        scraper.session.get.side_effect = [page, bib]
+        paper = scraper.parse_paper("https://www.ijcai.org/proceedings/2018/755")
+        self.assertEqual(paper["abstract"], "We propose.")
+        self.assertEqual(paper["pdf_url"],
+                         "https://www.ijcai.org/proceedings/2018/0755.pdf")
+        self.assertEqual(paper["bibtex_extra"]["doi"], "10.24963/ijcai.2018/755")
+
     def test_ijcai_authors_without_recorded_affiliation(self):
         soup = BeautifulSoup("""
           <p class="article__authors">
@@ -821,6 +841,29 @@ class SourceLifecycleTests(unittest.TestCase):
 
         self.assertEqual(scraper.get_paper_urls(2026),
                          ["https://www.ijcai.org/proceedings/2026/1"])
+
+    def test_ijcai_reads_the_2026_12_listing_markup(self):
+        html = b"""<div class="proceedings"><div class="section">Preface</div></div>
+          <section class="section"><h2 class="volume-section">Main Track</h2>
+            <section class="subsection"><h3 class="volume-subsection">ML</h3>
+              <ul class="paper-list"><li class="paper_wrapper paper-row">
+                <a class="title" href="/proceedings/2018/5">Kept</a></li></ul>
+            </section></section>
+          <section class="section"><h2 class="volume-section">Survey track</h2>
+            <ul class="paper-list"><li class="paper_wrapper paper-row">
+              <a class="title" href="/proceedings/2018/755">Survey</a></li></ul>
+            </section>
+          <section class="section"><h2 class="volume-section">Demos</h2>
+            <ul class="paper-list"><li class="paper_wrapper paper-row">
+              <a class="title" href="/proceedings/2018/900">Dropped</a></li></ul>
+            </section>"""
+        scraper = IJCAIScraper()
+        scraper.session = Mock()
+        scraper.session.get.return_value = Mock(content=html)
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch("scrapers.ijcai._LABELED_PATH", Path(tmp) / "t.json"):
+            urls = scraper.get_paper_urls(2018)
+        self.assertEqual([u.rsplit("/", 1)[1] for u in urls], ["5", "755"])
 
     def test_ijcai_honors_robots_crawl_delay(self):
         self.assertGreaterEqual(IJCAIScraper().session.delay, 10)
@@ -1449,6 +1492,102 @@ class MonitorTests(unittest.TestCase):
             self.assertEqual(Path(second).read_bytes(), b"second")
 
 
+def track_classifier(venue, tracks):
+    """A TrackClassifier whose Gemini answers with ``tracks``."""
+    model = Mock()
+    model.generate_content.return_value = Mock(
+        text=json.dumps({"tracks": tracks}))
+    return TrackClassifier(venue, lambda prompt: model)
+
+
+class TrackPolicyTests(unittest.TestCase):
+    def decisions(self, venue, *names):
+        classifier = TrackClassifier(venue, lambda prompt: self.fail("asked"))
+        return [e["decision"] for e in classifier.decide("test", list(names))]
+
+    def test_recorded_decisions_never_reach_the_model(self):
+        self.assertEqual(self.decisions(
+            "ijcai", "main track", "survey track", "AI for Good", "ai4tech: x",
+            "journal track", "best sister conferences", "demo track"),
+            ["include"] * 4 + ["exclude"] * 3)
+        annual = ("proceedings of the 63rd annual meeting of the association "
+                  "for computational linguistics (volume {})")
+        self.assertEqual(self.decisions(
+            "acl", annual.format("1: long papers"),
+            annual.format("6: industry track"),
+            annual.format("3: system demonstrations"),
+            annual.format("4: student research workshop"),
+            "findings of the association for computational linguistics: acl 2025",
+            "proceedings of the 2nd workshop on x (volume 1: long papers)"),
+            ["include"] * 2 + ["exclude"] + ["separate"] * 3)
+        self.assertEqual(self.decisions(
+            "acl", "proceedings of the acl interactive poster and "
+            "demonstration sessions"), ["include"])
+        self.assertEqual(self.decisions(
+            "coling", "international conference on computational linguistics "
+            "coling 1969: index to preprints"), ["exclude"])
+        # A joint edition is filed once.
+        joint = ("proceedings of the 21st international conference on "
+                 "computational linguistics and 44th annual meeting of the "
+                 "association for computational linguistics")
+        self.assertEqual(self.decisions("coling", joint), ["separate"])
+        self.assertEqual(self.decisions(
+            "aaai", "AAAI Technical Track on  Machine Learning II",
+            "IAAI Technical Track on Emerging Applications of AI",
+            "AAAI Student Abstract and Poster Program"),
+            ["include", "separate", "exclude"])
+
+    def test_uncertain_track_stops_the_year_and_caches_nothing(self):
+        scraper = ACLAnthologyScraper("emnlp")
+        scraper.classifier = track_classifier("emnlp", [
+            {"name": "a new kind of volume", "decision": "uncertain",
+             "reason": "name says nothing"}])
+        with tempfile.TemporaryDirectory() as tmp:
+            scraper._cache_path = Path(tmp) / "emnlp_tracks.json"
+            with self.assertRaisesRegex(UndecidedTracksError,
+                                        "a new kind of volume"):
+                scraper._get_relevant_tracks(2027, ["a new kind of volume"])
+            self.assertFalse(scraper._cache_path.exists())
+
+    def test_failed_or_invalid_answers_are_not_turned_into_exclusions(self):
+        failing = Mock()
+        failing.generate_content.side_effect = OSError("offline")
+        classifiers = [
+            TrackClassifier("ijcai", lambda prompt: None),
+            TrackClassifier("ijcai", lambda prompt: failing),
+            track_classifier("ijcai", []),
+            track_classifier("ijcai", [{"name": "new", "decision": "no"}]),
+        ]
+        for classifier in classifiers:
+            with self.subTest(), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "t.json"
+                scraper = IJCAIScraper()
+                scraper.classifier = classifier
+                with patch("scrapers.ijcai._LABELED_PATH", path), \
+                        self.assertRaises(RuntimeError):
+                    scraper._get_relevant_tracks(2027, ["main track", "new"])
+                self.assertFalse(path.exists())
+
+    def test_track_missing_from_a_cached_year_is_judged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.json"
+            path.write_text(json.dumps({"2026": {"tracks": [
+                {"name": "main track", "is_full_regular": True},
+                {"name": "survey track", "is_full_regular": False}]}}))
+            scraper = IJCAIScraper()
+            scraper.classifier = track_classifier("ijcai", [
+                {"name": "New Track", "decision": "include", "reason": "full"},
+            ])
+            with patch("scrapers.ijcai._LABELED_PATH", path):
+                tracks = scraper._get_relevant_tracks(
+                    2026, ["main track", "survey track", "new track"])
+            saved = json.loads(path.read_text())["2026"]["tracks"]
+        # The cached label of an earlier year is kept as it was.
+        self.assertEqual(tracks, ["main track", "new track"])
+        self.assertEqual(saved[2]["decided_by"], "model")
+        self.assertEqual(saved[2]["reason"], "full")
+
+
 class AAAIIssueTests(unittest.TestCase):
     ISSUE_URL = "https://ojs.aaai.org/index.php/AAAI/issue/view/554"
     ISSUE_PAGE = (
@@ -1471,11 +1610,6 @@ class AAAIIssueTests(unittest.TestCase):
         with patch("scrapers.aaai.create_gemini_model", return_value=None):
             self.scraper = AAAIScraper()
         self.scraper.session = Mock()
-        self.scraper.track_model = Mock()
-        self.scraper.track_model.generate_content.return_value = Mock(
-            text=json.dumps({"tracks": [{
-                "name": "AAAI Technical Track on Machine Learning II",
-                "is_regular_paper": True}]}))
 
     def collect(self):
         issues = [{"title": "AAAI-23 Technical Tracks 7", "url": self.ISSUE_URL,
@@ -1509,9 +1643,9 @@ class AAAIIssueTests(unittest.TestCase):
                 self.assertFalse((self.cache / "aaai_tracks.json").exists())
 
     def test_unlabelled_section_fails_and_is_not_cached(self):
-        self.scraper.session.get.return_value = Mock(content=self.ISSUE_PAGE)
-        self.scraper.track_model.generate_content.return_value = Mock(
-            text='{"tracks": []}')
+        self.scraper.session.get.return_value = Mock(
+            content=self.ISSUE_PAGE.replace(b"AAAI Technical Track", b"A Track"))
+        self.scraper.classifier = track_classifier("aaai", [])
         with self.assertRaises(RuntimeError):
             self.collect()
         self.assertFalse((self.cache / "aaai_tracks.json").exists())

@@ -398,11 +398,14 @@ Scope: the tracks the scraper collects today are past decisions, not a
 definition of what belongs in OpenPapers. When the venue publicly lists a group
 of papers the scraper does not collect (a new or renamed track, journal-track
 presentations), look for a recorded decision in docs/{venue}.md and
-docs/scope.md; a group listed there as open is already known. If there is none, do not dismiss the group as out of scope and do not collect it: name it
+docs/scope.md; a group listed there as open is already known. If there is none,
+do not dismiss the group as out of scope and do not collect it: name it
 in human_action with its source, its paper count, and whether it contains
 peer-reviewed full papers, so the maintainer can decide. This alone does not
-change the disposition; not_ready may carry a human_action. Keep human_action
-under 1000 characters.
+change the disposition; not_ready may carry a human_action. If the scraper stops
+because a maintainer decision is needed on a track, do not add a rule or edit
+the track cache yourself: return needs_human and name the track the same way.
+Keep human_action under 1000 characters.
 
 Return only the required structured result: success only after scrape and
 validation complete; not_ready only when the papers are genuinely not public

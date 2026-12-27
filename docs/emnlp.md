@@ -22,19 +22,21 @@ removed or merged records) and editions not collected are listed in
 ACL Anthology event pages list many volumes per year — main proceedings,
 workshops, tutorials, findings, system demonstrations, and co-located events.
 Only the named conference's own proceedings are scraped: main (or
-long/short) papers plus the industry track. Findings volumes are a separate
-publication and are never included (enforced in code, regardless of the
-cached labels); system demonstrations, tutorials, student research
-workshops, workshops, and co-located events are excluded too.
+long/short) papers plus the industry track. Findings volumes belong to a
+venue of their own (accepted 2026-12-26, not yet collected) and never count as
+this venue, whatever the cache says. System demonstrations and tutorials are
+left out; student research workshops, workshops and co-located conferences are
+separate publications, still an [open question](scope.md).
 
-On first run for a given year, the full track list is sent to Gemini (via
-Vertex AI) for classification. The result is cached in
-`data/cache/emnlp_tracks.json`. If the model mislabels a year, edit the cache
-file directly and rerun — the cached result will be used as-is.
+Each volume is decided by `scrapers/track_policy.py` under the
+[inclusion rule](scope.md): recorded decisions are fixed rules, and Gemini (via
+Vertex AI) judges only names no rule covers. The decision and its reason are
+cached in `data/cache/emnlp_tracks.json`; to correct one, edit the cache and rerun.
+A volume added to the page after its year was cached is judged on the next run.
 
-If the API call fails, a skeleton entry with all tracks set to
-`is_full_regular: false` is written to the cache file, and the run is
-aborted with instructions to label manually.
+An undecided volume or a failed Gemini call stops the run and caches nothing.
+Settle an undecided one by adding a rule and recording it in
+[scope](scope.md).
 
 ## Data fields
 

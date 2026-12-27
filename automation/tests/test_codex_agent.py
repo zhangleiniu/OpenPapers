@@ -432,6 +432,8 @@ class CodexAgentTests(unittest.TestCase):
                 self.assertIn("recorded decision in docs/icml.md and\ndocs/scope.md",
                               prompt)
                 self.assertIn("not_ready may carry a human_action", prompt)
+                self.assertIn("do not add a rule or edit\nthe track cache",
+                              prompt)
 
     def test_missing_or_partial_corpus_keeps_first_collection_stage(self):
         corpus = self.root / "corpus"

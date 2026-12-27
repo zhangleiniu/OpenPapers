@@ -19,15 +19,17 @@ AAAI proceedings are published as multiple OJS journal issues per year
 student content). Scraping requires two levels of LLM filtering:
 
 **Level 1 — Issue filtering** (`data/cache/aaai_pages.json`):
-Gemini identifies which issues belong to a given year's main program.
-The archive page is checked for freshness on every run; only new issues
-(prepended to the archive since the last run) are re-labelled, so
-incremental runs are cheap.
+Gemini skips an issue only when its title shows that nothing in it can be an
+AAAI paper (IAAI or EAAI only, student or demonstration issues); issues it is
+unsure about are kept for level 2. The archive page is checked for freshness on
+every run, and only new issues are labelled.
 
 **Level 2 — Section filtering** (`data/cache/aaai_tracks.json`):
-For each relevant issue, Gemini identifies which sections contain regular
-AAAI full papers, excluding IAAI, EAAI, student abstracts, demonstrations,
-etc. Section labels are cached per issue URL and never recomputed.
+Each section is decided by `scrapers/track_policy.py` under the
+[inclusion rule](scope.md): recorded decisions are fixed rules, and Gemini
+judges only names no rule covers. Decisions are cached per issue URL with their
+reason. An undecided section or a failed call stops the run and caches nothing
+for that issue.
 
 To correct a mislabeled issue or section, edit the relevant cache file
 directly and rerun — cached entries are used as-is.
