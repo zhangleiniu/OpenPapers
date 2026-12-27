@@ -92,8 +92,10 @@ removed or merged records) and editions not collected are listed in
   says 7,899 where OpenReview lists 7,895. One of the four is probably the
   removed paper; the other three are unidentified. This is not a corpus gap.
 - **2021 Datasets and Benchmarks**: the track's 174 papers are on a
-  [separate site](https://datasets-benchmarks-proceedings.neurips.cc/paper/2021)
-  and are not in the corpus; see [scope](scope.md).
+  [separate site](https://datasets-benchmarks-proceedings.neurips.cc/paper/2021),
+  which the scraper reads in addition to papers.nips.cc. Its hashes repeat
+  between the two rounds and in the main conference, so these IDs end in
+  `-round1` or `-round2`.
 - **2026 posters outside the three tracks** (neurips.cc schedule, checked
   2026-12-26). These were presented at NeurIPS but published elsewhere, so
   they are not NeurIPS records; whether the corpus should hold them is a

@@ -30,7 +30,7 @@ Counts come from the official listings, matched to the corpus by title.
 | TMLR (2022–2026) | 5,368 | None | Accepted; scraper added, [not yet collected](tmlr.md) |
 | CVPR 2026 Findings | 941 | None | Accepted 2026-12-26 as a separate venue; not yet collected |
 | IJCAI Survey Track (2018–2026) | 322 | None | Accepted 2026-12-26; not yet collected |
-| NeurIPS 2021 Datasets and Benchmarks | 174 | None | Accepted 2026-12-26; not yet collected. Published on a separate site; the same track is collected from 2022 on |
+| NeurIPS 2021 Datasets and Benchmarks | 174 | None | Accepted 2026-12-26; scraper added, not yet in the corpus. Published on a separate site; the same track is collected from 2022 on |
 | IJCAI special tracks (2018, 2019, 2020, 2022) | 157 | None | Accepted 2026-12-26; not yet collected. Special tracks of 2025 and 2026 are collected |
 | ICLR Blogposts (2025, 2026) | 107 | None | Open. Not conventional papers |
 | ECAI: PAIS (2023–2025) | 82 | None | Open. Applied full papers of a co-located conference |
@@ -41,7 +41,7 @@ Counts come from the official listings, matched to the corpus by title.
 | ACL poster and demo volumes of 2003, 2004, 2005 and 2007 (`P03-2`, `P04-3`, `P05-3`, `P07-2`) | About 160 | None | Accepted 2026-12-26; not yet collected. Short papers and demos in one volume |
 | IJCAI 2023 "AI for Good - Projects" | 8 | None | Accepted 2026-12-26; not yet collected |
 | IJCAI Early Career | Not totalled | None | Leave out under rule 1: researchers' overviews of their own work |
-| COLING 1969: two abstract collections, an index and two bulletins | 5 volumes | All | Leave out (decided 2026-12-26); not yet removed. Not full papers |
+| COLING 1969: two collections of abstracts | 19 | None | Leave out (decided 2026-12-26); removed the same day, see [known issues](known-issues.md). Its index and bulletins never had records |
 | AAAI: journal track, senior member papers, new faculty highlights | Not counted | All | Open. Partly short versions or overviews, which rule 3 leaves out elsewhere |
 | AAMAS: excluded sections | Not counted | None | Not checked: ifaamas.org did not respond |
 

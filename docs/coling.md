@@ -30,9 +30,10 @@ choices:
 
 - Included: the poster volumes of 2008, 2010 and 2012 (`C08-2`, `C10-2`,
   `C12-2`: refereed papers in the conference's own proceedings; ACL 2006
-  likewise includes the COLING/ACL poster volume) and all 79 COLING 1969
+  likewise includes the COLING/ACL poster volume) and the COLING 1969
   preprint volumes.
-- Excluded: `C82-2` ("Coling 1982 Abstracts", one- or two-page abstracts)
+- Excluded: the two COLING 1969 abstract collections (`C69-62`, `C69-69`),
+  its index and bulletins (`C69-77` to `C69-79`), `C82-2` ("Coling 1982 Abstracts", one- or two-page abstracts)
   and `C02-2` ("Project Notes").
 
 The labels in `$SCRAPER_DATA_ROOT/cache/coling_tracks.json` were written by

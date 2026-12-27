@@ -38,6 +38,10 @@ Current HTML structure of papers.nips.cc (verified against live page, 2025):
   URL patterns:
     2022+ (with track):  {hash}-Abstract-Conference.html  → {hash}-Paper-Conference.pdf
     pre-2022 (no track): {hash}-Abstract.html             → {hash}-Paper.pdf
+
+The 2021 Datasets and Benchmarks Track has its own site with an older page
+layout (<h4>Title</h4> ... <h4>Authors</h4><p> ... <h4>Abstract</h4><p>);
+papers.nips.cc does not list it. From 2022 the track is on papers.nips.cc.
 """
 
 import json
@@ -59,6 +63,8 @@ logger = logging.getLogger(__name__)
 _ABSTRACT_LINK_RE = re.compile(
     r'/paper_files/paper/\d+/hash/[a-f0-9]+-Abstract(?:-[\w]+(?:_[\w]+)*)?.html$'
 )
+
+_DATASETS_2021_URL = "https://datasets-benchmarks-proceedings.neurips.cc/paper/2021"
 
 # -- papercopilot fallback -----------------------------------------------------
 _PAPERCOPILOT_URL_TMPL = (
@@ -134,6 +140,8 @@ class NeurIPSScraper(BaseScraper):
                     if url not in paper_urls:
                         paper_urls.append(url)
             if paper_urls:
+                if year == 2021:
+                    paper_urls += self._get_datasets_2021_urls()
                 logger.info(f"Found {len(paper_urls)} papers for NeurIPS {year}")
                 return paper_urls
 
@@ -181,6 +189,8 @@ class NeurIPSScraper(BaseScraper):
             return None
 
         soup = BeautifulSoup(response.content, 'html.parser')
+        if url.startswith(urljoin(_DATASETS_2021_URL, "/")):
+            return self._parse_datasets_2021_paper(soup, url)
 
         title = self._extract_title(soup)
         if not title:
@@ -230,6 +240,60 @@ class NeurIPSScraper(BaseScraper):
         return [paper["openreview_url"] for paper in papers]
 
     # ------------------------------------------------------------------
+    # 2021 Datasets and Benchmarks Track (separate proceedings site)
+    # ------------------------------------------------------------------
+
+    def _get_datasets_2021_urls(self) -> List[str]:
+        """Return the track's paper URLs; raise rather than omit the track."""
+        response = self.session.get(_DATASETS_2021_URL)
+        urls = (self._extract_paper_links(
+            response.content, 2021, _DATASETS_2021_URL) if response else [])
+        if not urls:
+            raise RuntimeError(f"No papers read from {_DATASETS_2021_URL}")
+        return urls
+
+    def _parse_datasets_2021_paper(self, soup: BeautifulSoup,
+                                   url: str) -> Optional[Dict]:
+        headings = {h4.get_text(strip=True): h4 for h4 in soup.find_all('h4')}
+        if not {'Authors', 'Abstract'} <= headings.keys():
+            logger.warning(f"Unexpected page layout: {url}")
+            return None
+
+        def text_after(heading: str) -> str:
+            return headings[heading].find_next_sibling('p').get_text(' ', strip=True)
+
+        def link(selector: str) -> str:
+            a_tag = soup.select_one(selector)
+            return urljoin(url, a_tag['href']) if a_tag else ""
+
+        # The hash encodes a submission number that restarts in each round and
+        # in the main conference, so it is unique only together with the round.
+        paper_id = "{}-{}".format(*re.search(
+            r'/hash/([a-f0-9]+)-Abstract-(round\d)\.html$', url).groups())
+        paper = {
+            'id':       paper_id,
+            'title':    soup.find('h4').get_text(' ', strip=True),
+            'authors':  [a.strip() for a in text_after('Authors').split(',')
+                         if a.strip()],
+            'abstract': text_after('Abstract'),
+            'pdf_url':  link('a[href*="/file/"][href*="-Paper"][href$=".pdf"]'),
+            'metadata_source': 'nips_datasets_proceedings',
+            'source_id': paper_id,
+            'source_ids': {'nips_datasets_proceedings': paper_id},
+            'publication_status': 'archival',
+        }
+        openreview_url = link('a[href*="openreview.net/forum"]')
+        if openreview_url:
+            paper['openreview_url'] = openreview_url
+        bibtex = self.session.get(link('a[href$="/bibtex"]'), quiet_404=True)
+        fields = parse_bibtex_fields(bibtex.text) if bibtex else {}
+        extra = {key: fields[key] for key in ('booktitle', 'editor', 'volume')
+                 if fields.get(key)}
+        if extra:
+            paper['bibtex_extra'] = extra
+        return paper
+
+    # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
 
@@ -260,7 +324,8 @@ class NeurIPSScraper(BaseScraper):
             extra['organization'] = fields['publisher']
         return extra
 
-    def _extract_paper_links(self, html: bytes, year: int) -> List[str]:
+    def _extract_paper_links(self, html: bytes, year: int,
+                             base_url: Optional[str] = None) -> List[str]:
         """Extract abstract-page URLs from the NeurIPS listing page."""
         soup = BeautifulSoup(html, 'html.parser')
         seen = set()
@@ -270,7 +335,7 @@ class NeurIPSScraper(BaseScraper):
             href = a['href']
             if not _ABSTRACT_LINK_RE.search(href):
                 continue
-            full_url = urljoin(self.base_url, href)
+            full_url = urljoin(base_url or self.base_url, href)
             if full_url not in seen:
                 seen.add(full_url)
                 urls.append(full_url)

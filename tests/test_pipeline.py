@@ -743,6 +743,38 @@ class SourceLifecycleTests(unittest.TestCase):
         self.assertEqual(paper["status"], "Spotlight")
         self.assertEqual(paper["publication_status"], "provisional")
 
+    def test_neurips_2021_includes_the_datasets_and_benchmarks_site(self):
+        site = "https://datasets-benchmarks-proceedings.neurips.cc"
+        path = "/paper_files/paper/2021/hash/013d-Abstract-round1.html"
+        main = Mock(content=b'<a href="/paper_files/paper/2021/hash/'
+                            b'000c-Abstract.html">M</a>')
+        track = Mock(content=f'<a href="{path}">D</a>'.encode())
+        page = Mock(content=b"""<h4>Garments</h4><p>Part of</p>
+          <div><a href="/paper_files/paper/60-/bibtex">Bibtex</a>
+          <a href="/paper_files/paper/2021/file/013d-Paper-round1.pdf">Paper</a>
+          <a href="https://openreview.net/forum?id=Pq8F">Reviews</a>
+          <a href="/paper_files/paper/2021/file/013d-Supplemental-round1.zip">S</a>
+          </div><h4>Authors</h4><p><i>Ada L, Alan T</i></p>
+          <h4>Abstract</h4><p><p>We propose.</p></p>""")
+        bibtex = Mock(text="@inproceedings{x,\n editor = {J. V and S. Y},\n}")
+        scraper = NeurIPSScraper()
+        scraper.session = Mock()
+        scraper.session.get.side_effect = [main, track, page, bibtex]
+
+        urls = scraper.get_paper_urls(2021)
+        self.assertEqual(urls[1], site + path)
+        paper = scraper.parse_paper(urls[1])
+        self.assertEqual(
+            (paper["id"], paper["title"], paper["authors"], paper["abstract"]),
+            ("013d-round1", "Garments", ["Ada L", "Alan T"], "We propose."))
+        self.assertEqual(paper["pdf_url"], site +
+                         "/paper_files/paper/2021/file/013d-Paper-round1.pdf")
+        self.assertEqual(paper["bibtex_extra"]["editor"], "J. V and S. Y")
+
+        scraper.session.get.side_effect = [main, None]
+        with self.assertRaises(RuntimeError):
+            scraper.get_paper_urls(2021)
+
     def test_ijcai_accepted_list_parser(self):
         html = b'''<ol><li class="ij-paper">
           <span class="ij-pid">#29</span>
